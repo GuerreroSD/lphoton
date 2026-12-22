@@ -5,19 +5,19 @@
 ![Biblioteca de LPhoton](docs/capturas-0.11/biblioteca.jpg)
 
 > Proyecto del **Electivo I: Taller de UI y UX (UCM)**. Diseño de Luis Barrios Urbina y Alan Troncoso Jara.
-> Las capturas usan el modo demo, con portadas de muestra dibujadas por código. Muestran la versión 0.11.0, que aún no se publica: la descarga es la 0.10.0, con el [diseño anterior](#capturas).
+> Las capturas usan el modo demo, con portadas de muestra dibujadas por código.
 
 ## Descargar
 
-**[Descargar LPhoton 0.10.0 para Windows](https://github.com/GuerreroSD/lphoton/releases/download/v0.10.0/LPhoton_0.10.0_x64_portable.exe)** · gratis y de código abierto, para Windows 10 u 11 de 64 bits.
+**[Descargar LPhoton 0.11.0 para Windows](https://github.com/GuerreroSD/lphoton/releases/download/v0.11.0/LPhoton_0.11.0_x64_portable.exe)** · gratis y de código abierto, para Windows 10 u 11 de 64 bits.
 
-La 0.10.0 es **portable**: un solo `.exe` que se abre sin instalar.
+Es **portable**: un solo `.exe` que se abre sin instalar.
 
 1. Si tienes otra versión de LPhoton abierta, ciérrala del todo: clic derecho en su ícono de la bandeja → **Salir**.
 2. Abre el archivo descargado. No está firmado, así que Windows puede mostrar el aviso "Windows protegió su PC": elige **Más información** y luego **Ejecutar de todas formas**.
 3. **Inicia sesión con Steam** (o continúa con un perfil local) y vincula las plataformas que tengas instaladas (Steam, Epic Games o GOG Galaxy).
 
-> **¿Por qué no hay instalador?** Windows Defender marca como sospechoso el instalador sin firma de la 0.10.0 (el programa en sí no), así que se publica solo el `.exe`. Esta versión no trae actualizaciones automáticas. Si prefieres instalarlo, el último instalador es el de la [versión 0.9.0](https://github.com/GuerreroSD/lphoton/releases/tag/v0.9.0), sin el login con Steam.
+> **¿Por qué no hay instalador?** Windows Defender marcó como sospechoso el instalador sin firma de la 0.10.0 (el programa en sí no), así que se publica solo el `.exe`. Mientras no haya instalador, LPhoton no se actualiza solo: las versiones nuevas se descargan de aquí. Si prefieres instalarlo, el último instalador es el de la [versión 0.9.0](https://github.com/GuerreroSD/lphoton/releases/tag/v0.9.0), con el diseño anterior y sin el login con Steam.
 
 ---
 
@@ -171,6 +171,14 @@ Las actualizaciones automáticas necesitan que el instalador vaya firmado con la
    ```
 
 3. Crea el release `v<versión>` en GitHub con `LPhoton_<versión>_x64-setup.exe`, su `.sig` y `latest.json`. Las copias instaladas leen `releases/latest/download/latest.json`.
+
+**Solo el portable**, sin instalador (como la 0.11.0):
+
+```bash
+RUSTFLAGS='--remap-path-prefix=C:\Users\<usuario>=~' npm run tauri build -- --no-bundle
+```
+
+`RUSTFLAGS` evita que las rutas de tu equipo queden dentro del archivo. Sube `src-tauri/target/release/lphoton.exe` como `LPhoton_<versión>_x64_portable.exe`, junto a un `latest.json` con `{"version": "<versión>", "platforms": {}}`: así **Buscar actualizaciones** puede responder que LPhoton está al día.
 
 > Si se pierde la clave privada, las copias ya instaladas no podrán actualizarse solas: habrá que generar otra y reinstalar a mano. Guarda un respaldo de `lphoton-updater.key` fuera del equipo.
 

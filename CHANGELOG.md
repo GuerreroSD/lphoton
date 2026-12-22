@@ -2,7 +2,7 @@
 
 ## [0.11.0] – 2026-12-22 · La biblioteca es un espacio
 
-Rediseño completo sobre una escena 3D propia (WebGL2, sin librerías nuevas). La idea es usar la luz como material: la biblioteca es un solo espacio continuo donde la profundidad es el tiempo, y las pantallas ya no se reemplazan, se viaja entre ellas. Aún no se publica: la descarga sigue siendo la 0.10.0.
+Rediseño completo sobre una escena 3D propia (WebGL2, sin librerías nuevas). La idea es usar la luz como material: la biblioteca es un solo espacio continuo donde la profundidad es el tiempo, y las pantallas ya no se reemplazan, se viaja entre ellas. Se publica como `.exe` **portable**, sin instalador.
 
 ### Biblioteca
 - **Río:** las portadas forman una corriente que se aleja hacia el pasado, ordenadas por la última vez que jugaste, con el año flotando sobre cada tramo. El juego enfocado muestra su distancia en días luz, y su arte ilumina el fondo, el agua y los filos.
