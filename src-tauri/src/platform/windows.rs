@@ -1,17 +1,29 @@
 //! Win32 para el modo ligero (RF3): prioridad de CPU y working set de procesos.
-//! También informa si hay un mando conectado.
+//! También lee los mandos: cuáles hay, qué tienen apretado y su vibración.
 //! Aislado aquí para no bloquear el desarrollo de la UI en otros sistemas.
 //! Solo se actúa sobre procesos del mismo usuario; si Windows niega el acceso
 //! se devuelve un error y el llamador sigue sin bloquear el juego.
 
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::ProcessStatus::EmptyWorkingSet;
 use windows::Win32::System::Threading::{
     GetPriorityClass, OpenProcess, SetPriorityClass, IDLE_PRIORITY_CLASS, PROCESS_ACCESS_RIGHTS, PROCESS_CREATION_FLAGS,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SET_QUOTA,
 };
+use windows::Win32::UI::Input::XboxController::{
+    XInputGetState, XInputSetState, XINPUT_GAMEPAD, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BUTTON_FLAGS,
+    XINPUT_GAMEPAD_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_UP,
+    XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, XINPUT_GAMEPAD_Y, XINPUT_STATE, XINPUT_VIBRATION,
+    XUSER_MAX_COUNT,
+};
 use windows::Win32::UI::Input::{
-    GetRawInputDeviceInfoW, GetRawInputDeviceList, RAWINPUTDEVICELIST, RIDI_DEVICEINFO, RID_DEVICE_INFO, RIM_TYPEHID,
+    GetRawInputDeviceInfoW, GetRawInputDeviceList, RAWINPUTDEVICELIST, RIDI_DEVICEINFO, RIDI_DEVICENAME, RID_DEVICE_INFO,
+    RIM_TYPEHID,
 };
 
 pub const IDLE_PRIORITY: u32 = IDLE_PRIORITY_CLASS.0;
@@ -63,9 +75,90 @@ pub fn empty_working_set(pid: u32) -> Result<(), String> {
     unsafe { EmptyWorkingSet(handle.0) }.map_err(|e| format!("EmptyWorkingSet({pid}): {}", e.message()))
 }
 
-/// ¿Hay un mando o joystick conectado? Solo mira la lista de dispositivos de Windows:
-/// no lo abre ni lo sondea, así que se puede consultar cada pocos segundos sin costo.
-pub fn gamepad_connected() -> bool {
+// ── Mandos ──
+
+/// Botones que usa la interfaz, en el orden estándar del navegador (A = 0… cruceta = 12 a 15).
+const BUTTONS: [(XINPUT_GAMEPAD_BUTTON_FLAGS, u32); 9] = [
+    (XINPUT_GAMEPAD_A, 0),
+    (XINPUT_GAMEPAD_B, 1),
+    (XINPUT_GAMEPAD_Y, 3),
+    (XINPUT_GAMEPAD_LEFT_SHOULDER, 4),
+    (XINPUT_GAMEPAD_RIGHT_SHOULDER, 5),
+    (XINPUT_GAMEPAD_DPAD_UP, UP),
+    (XINPUT_GAMEPAD_DPAD_DOWN, DOWN),
+    (XINPUT_GAMEPAD_DPAD_LEFT, LEFT),
+    (XINPUT_GAMEPAD_DPAD_RIGHT, RIGHT),
+];
+const UP: u32 = 12;
+const DOWN: u32 = 13;
+const LEFT: u32 = 14;
+const RIGHT: u32 = 15;
+
+/// Cuánto hay que mover la palanca para que cuente (55 %) y para que deje de contar (40 %).
+const STICK_ON: u16 = 18_000;
+const STICK_OFF: u16 = 13_100;
+
+/// Cada cuánto se leen los botones: bastante menos que el toque más corto.
+const READ_EVERY: Duration = Duration::from_millis(24);
+/// Cada cuánto se revisa qué mandos hay.
+const CHECK_EVERY: Duration = Duration::from_secs(3);
+
+/// Ranura de XInput del último mando usado: es el que vibra.
+static LAST_SLOT: AtomicU32 = AtomicU32::new(0);
+
+/// Estado de los mandos para la interfaz.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Gamepads {
+    /// Hay alguno que XInput no ve, como un DualSense: tiene que leerlo el WebView.
+    pub other: bool,
+    /// Botones apretados en los de tipo Xbox, un bit por botón (ver `BUTTONS`).
+    pub buttons: u32,
+}
+
+/// Avisa el estado inicial de los mandos y cada cambio, mientras `active` lo permita.
+pub fn watch_gamepads(active: impl Fn() -> bool, on_change: impl Fn(Gamepads)) {
+    let mut last = None;
+    while active() {
+        let (xinput, other) = connected_gamepads();
+        // El WebView lee todos los mandos: si hace falta, los de XInput no se leen dos veces.
+        let readable = if xinput && !other { XUSER_MAX_COUNT } else { 0 };
+        let slots: Vec<u32> = (0..readable).filter(|&slot| read_xinput(slot).is_some()).collect();
+        let checked = Instant::now();
+        while active() && checked.elapsed() < CHECK_EVERY {
+            let before = last.map_or(0, |g: Gamepads| g.buttons);
+            let buttons = slots.iter().fold(0, |all, &slot| {
+                let pressed = read_xinput(slot).map_or(0, |pad| pressed_buttons(&pad, before));
+                if pressed != 0 {
+                    LAST_SLOT.store(slot, Ordering::Relaxed);
+                }
+                all | pressed
+            });
+            let now = Gamepads { other, buttons };
+            if last != Some(now) {
+                on_change(now);
+                last = Some(now);
+            }
+            sleep(if slots.is_empty() { READ_EVERY * 10 } else { READ_EVERY });
+        }
+    }
+}
+
+/// Hace vibrar el último mando usado. Bloquea el hilo mientras dura.
+pub fn rumble(duration: Duration) {
+    let slot = LAST_SLOT.load(Ordering::Relaxed);
+    let set_motors = |left, right| {
+        let motors = XINPUT_VIBRATION { wLeftMotorSpeed: left, wRightMotorSpeed: right };
+        // SAFETY: `motors` vive durante la llamada. Si el mando ya no está, solo devuelve un error.
+        unsafe { XInputSetState(slot, &motors) };
+    };
+    set_motors(45_000, u16::MAX);
+    sleep(duration);
+    set_motors(0, 0);
+}
+
+/// ¿Hay mandos de XInput?, ¿hay de otro tipo? Solo mira la lista de dispositivos de
+/// Windows: no los abre ni los sondea.
+fn connected_gamepads() -> (bool, bool) {
     const ENTRY: u32 = size_of::<RAWINPUTDEVICELIST>() as u32;
     let mut count = 0;
     // SAFETY: sin búfer, la función solo escribe cuántos dispositivos hay.
@@ -74,18 +167,56 @@ pub fn gamepad_connected() -> bool {
     // SAFETY: el búfer tiene espacio para `count` entradas.
     let found = unsafe { GetRawInputDeviceList(Some(devices.as_mut_ptr()), &mut count, ENTRY) };
     if found == u32::MAX {
-        return false;
+        return (false, false);
     }
-    devices.iter().take(found as usize).filter(|d| d.dwType == RIM_TYPEHID).any(|device| {
-        let mut size = size_of::<RID_DEVICE_INFO>() as u32;
-        let mut info = RID_DEVICE_INFO { cbSize: size, ..Default::default() };
-        let target = std::ptr::from_mut(&mut info).cast();
-        // SAFETY: `target` apunta a una estructura del tamaño indicado en `size`.
-        let read = unsafe { GetRawInputDeviceInfoW(Some(device.hDevice), RIDI_DEVICEINFO, Some(target), &mut size) };
-        // Página HID 1 (escritorio genérico), usos 4 (joystick) y 5 (mando).
-        // SAFETY: para los dispositivos HID, Windows rellena la variante `hid`.
-        read != u32::MAX && unsafe { info.Anonymous.hid.usUsagePage == 1 && matches!(info.Anonymous.hid.usUsage, 4 | 5) }
+    let hid = devices.iter().take(found as usize).filter(|d| d.dwType == RIM_TYPEHID).map(|d| d.hDevice);
+    hid.filter(|&device| is_gamepad(device)).fold((false, false), |(xinput, other), device| {
+        // Windows marca con "IG_" los dispositivos que XInput sabe leer.
+        let known = device_name(device).contains("IG_");
+        (xinput || known, other || !known)
     })
+}
+
+fn is_gamepad(device: HANDLE) -> bool {
+    let mut size = size_of::<RID_DEVICE_INFO>() as u32;
+    let mut info = RID_DEVICE_INFO { cbSize: size, ..Default::default() };
+    let target = std::ptr::from_mut(&mut info).cast();
+    // SAFETY: `target` apunta a una estructura del tamaño indicado en `size`.
+    let read = unsafe { GetRawInputDeviceInfoW(Some(device), RIDI_DEVICEINFO, Some(target), &mut size) };
+    // Página HID 1 (escritorio genérico), usos 4 (joystick) y 5 (mando).
+    // SAFETY: para los dispositivos HID, Windows rellena la variante `hid`.
+    read != u32::MAX && unsafe { info.Anonymous.hid.usUsagePage == 1 && matches!(info.Anonymous.hid.usUsage, 4 | 5) }
+}
+
+fn device_name(device: HANDLE) -> String {
+    let mut length = 0;
+    // SAFETY: sin búfer, la función solo escribe el largo del nombre.
+    unsafe { GetRawInputDeviceInfoW(Some(device), RIDI_DEVICENAME, None, &mut length) };
+    let mut name = vec![0u16; length as usize];
+    // SAFETY: el búfer tiene espacio para `length` caracteres.
+    let read = unsafe { GetRawInputDeviceInfoW(Some(device), RIDI_DEVICENAME, Some(name.as_mut_ptr().cast()), &mut length) };
+    if read == u32::MAX { String::new() } else { String::from_utf16_lossy(&name) }
+}
+
+fn read_xinput(slot: u32) -> Option<XINPUT_GAMEPAD> {
+    let mut state = XINPUT_STATE::default();
+    // SAFETY: `state` es una estructura válida donde escribir. Devuelve 0 si hay un mando.
+    (unsafe { XInputGetState(slot, &mut state) } == 0).then_some(state.Gamepad)
+}
+
+/// Botones apretados, un bit por botón. La palanca izquierda vale como cruceta.
+fn pressed_buttons(pad: &XINPUT_GAMEPAD, before: u32) -> u32 {
+    let pressed = BUTTONS.iter().filter(|(flag, _)| pad.wButtons.contains(*flag)).fold(0, |all, (_, bit)| all | 1 << bit);
+    let moving = before >> UP != 0;
+    let threshold = if moving { STICK_OFF } else { STICK_ON };
+    let (x, y) = (pad.sThumbLX, pad.sThumbLY);
+    if x.unsigned_abs() > threshold {
+        pressed | 1 << if x > 0 { RIGHT } else { LEFT }
+    } else if y.unsigned_abs() > threshold {
+        pressed | 1 << if y > 0 { UP } else { DOWN }
+    } else {
+        pressed
+    }
 }
 
 #[cfg(test)]
@@ -102,6 +233,31 @@ mod tests {
         set_priority(pid, original).unwrap();
         assert_eq!(priority(pid).unwrap(), original);
         empty_working_set(pid).unwrap();
+    }
+
+    #[test]
+    fn maps_xinput_to_the_standard_layout() {
+        let pad = |buttons, x, y| XINPUT_GAMEPAD { wButtons: buttons, sThumbLX: x, sThumbLY: y, ..Default::default() };
+        let none = XINPUT_GAMEPAD_BUTTON_FLAGS(0);
+        assert_eq!(pressed_buttons(&pad(XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_RIGHT_SHOULDER, 0, 0), 0), 1 | 1 << 5);
+        assert_eq!(pressed_buttons(&pad(none, i16::MIN, 0), 0), 1 << LEFT);
+        assert_eq!(pressed_buttons(&pad(none, 0, i16::MAX), 0), 1 << UP);
+        // Una palanca suelta nunca marca cero exacto.
+        assert_eq!(pressed_buttons(&pad(none, 6_000, -6_000), 0), 0);
+        // A medio camino no empieza a contar, pero tampoco se corta si ya contaba.
+        assert_eq!(pressed_buttons(&pad(none, 15_000, 0), 0), 0);
+        assert_eq!(pressed_buttons(&pad(none, 15_000, 0), 1 << RIGHT), 1 << RIGHT);
+    }
+
+    /// Con o sin mando, la interfaz siempre recibe el estado inicial.
+    #[test]
+    fn watching_gamepads_reports_the_initial_state() {
+        let (checks, changes) = (AtomicU32::new(0), AtomicU32::new(0));
+        let active = || checks.fetch_add(1, Ordering::Relaxed) < 4;
+        watch_gamepads(active, |_| {
+            changes.fetch_add(1, Ordering::Relaxed);
+        });
+        assert!(changes.into_inner() >= 1);
     }
 
     #[test]

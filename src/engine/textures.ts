@@ -5,7 +5,6 @@
 // para poder subirlas a la GPU.
 
 import type { GL } from "./gl";
-import { clamp } from "./math";
 
 export interface StageGame {
   id: string;
@@ -25,17 +24,26 @@ export type Rgb = [number, number, number];
 const NEUTRAL: Rgb = [0.16, 0.19, 0.26];
 const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
-async function loadImage(url: string): Promise<HTMLImageElement> {
+const sized = (width: number, height: number): ImageBitmapOptions => ({
+  resizeWidth: width,
+  resizeHeight: height,
+  resizeQuality: "high",
+});
+
+/**
+ * Pide una imagen y la decodifica una sola vez, fuera del hilo principal. Con un <img>,
+ * el navegador se queda además con su propia copia: 90 MB con 150 portadas.
+ */
+async function loadBitmap(url: string, options?: ImageBitmapOptions): Promise<ImageBitmap> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} en ${url}`);
+  const blob = await response.blob();
+  if (blob.type !== "image/svg+xml") return createImageBitmap(blob, options);
+  // Los SVG del modo demo solo se pueden leer desde un <img>.
   const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.decoding = "async";
   img.src = url;
   await img.decode();
-  return img;
-}
-
-function toBitmap(source: HTMLImageElement | HTMLCanvasElement, width: number, height: number): Promise<ImageBitmap> {
-  return createImageBitmap(source, { resizeWidth: width, resizeHeight: height, resizeQuality: "high" });
+  return createImageBitmap(img, options);
 }
 
 let probe: CanvasRenderingContext2D | null = null;
@@ -272,10 +280,10 @@ export class CoverSheet {
     let image: ImageBitmap;
     try {
       if (!slot.game.coverUrl) throw new Error("sin portada");
-      image = await toBitmap(await loadImage(slot.game.coverUrl), this.width, this.height);
+      image = await loadBitmap(slot.game.coverUrl, sized(this.width, this.height));
     } catch {
       await document.fonts.ready;
-      image = await toBitmap(drawMissingCover(slot.game.title, slot.cell + 3), this.width, this.height);
+      image = await createImageBitmap(drawMissingCover(slot.game.title, slot.cell + 3), sized(this.width, this.height));
     }
     if (generation !== this.generation) {
       image.close();
@@ -324,6 +332,9 @@ function panoramaFromCover(img: CanvasImageSource): HTMLCanvasElement {
   return canvas;
 }
 
+/** Ancho máximo de un banner en la GPU: Steam los tiene de hasta 3840. */
+const MAX_HERO_WIDTH = 1920;
+
 export interface Hero extends Picture {
   /** false: no hay banner; se usó la portada difuminada. */
   real: boolean;
@@ -363,16 +374,20 @@ export class HeroCache {
     let picture: Hero | null = null;
     try {
       if (!game.heroUrl) throw new Error("sin banner");
-      const img = await loadImage(game.heroUrl);
-      const width = clamp(img.naturalWidth || 1600, 64, 1920);
-      const height = Math.round((width * (img.naturalHeight || 620)) / (img.naturalWidth || 1600));
-      const bitmap = await toBitmap(img, width, height);
-      if (!this.closed) picture = { ...uploadPicture(this.gl, bitmap, width, height), real: true };
-      bitmap.close();
+      let image = await loadBitmap(game.heroUrl);
+      if (image.width > MAX_HERO_WIDTH) {
+        const full = image;
+        image = await createImageBitmap(full, sized(MAX_HERO_WIDTH, Math.round((MAX_HERO_WIDTH * full.height) / full.width)));
+        full.close();
+      }
+      if (!this.closed) picture = { ...uploadPicture(this.gl, image, image.width, image.height), real: true };
+      image.close();
     } catch {
       try {
         if (!game.coverUrl) return null;
-        const canvas = panoramaFromCover(await loadImage(game.coverUrl));
+        const cover = await loadBitmap(game.coverUrl);
+        const canvas = panoramaFromCover(cover);
+        cover.close();
         if (!this.closed) picture = { ...uploadPicture(this.gl, canvas, canvas.width, canvas.height), real: false };
       } catch {
         return null;
@@ -403,7 +418,7 @@ export class HeroCache {
 export async function loadSharpCover(gl: GL, game: StageGame): Promise<Picture | null> {
   if (!game.coverHdUrl) return null;
   try {
-    const bitmap = await toBitmap(await loadImage(game.coverHdUrl), 600, 900);
+    const bitmap = await loadBitmap(game.coverHdUrl, sized(600, 900));
     const picture = uploadPicture(gl, bitmap, 600, 900);
     bitmap.close();
     return picture;

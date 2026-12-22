@@ -27,13 +27,19 @@ Rediseño completo sobre una escena 3D propia (WebGL2, sin librerías nuevas). L
 
 ### Imágenes
 - Portada en alta (600×900) para el juego enfocado y logos transparentes, desde la caché de Steam o su CDN. Se guardan en la caché propia, como las demás.
+- La política de seguridad (CSP) permite que la interfaz lea las imágenes de su propio protocolo `cover://`. No habilita ningún sitio externo.
 
 ### Consumo
-- Mientras juegas, LPhoton ocupa **24 MB** (medido con Dead by Daylight; antes eran 35–45 MB): la ventana se sigue destruyendo al partir el juego.
-- Con la ventana abierta usa más memoria que la 0.10.0: es lo que cuesta la escena. La medición final está pendiente.
+Comparado con la 0.10.0 en el mismo equipo, con la misma biblioteca de 155 juegos y el mismo recorrido (detalle en `docs/rendimiento.md`):
+- **Ventana abierta, en reposo:** 515–545 MB de RAM (antes 504–514) y 204 MB de video (antes 230–234). CPU: 0 %.
+- **En la bandeja:** 44 MB, igual que antes. La ventana se sigue destruyendo al partir el juego; con Dead by Daylight quedó en 24 MB.
+- **Arranque:** entre 0,6 y 0,8 s hasta ver la biblioteca.
+
+Cómo se logra:
 - La escena baja a 30 cuadros por segundo cuando nada se mueve y se detiene por completo a los 20 segundos sin uso o si la ventana pasa a segundo plano. En pantallas de 120 Hz o más dibuja la mitad de los cuadros o menos, y si el equipo no da abasto baja su resolución sola.
 - Las portadas viven en una sola textura. Un arreglo de texturas por capas le costaba 100 MB más de RAM al driver.
-- Solo se escuchan mandos si Windows informa que hay uno conectado (`gamepad_connected`): dejar al WebView buscándolos gastaba un 11 % de un núcleo.
+- Cada imagen de la escena se decodifica una sola vez y fuera del hilo principal. Con un `<img>`, el navegador guardaba además su propia copia: 88 MB más.
+- Los mandos de tipo Xbox se leen desde Rust con XInput, solo con la ventana en uso (`gamepad_watch`). El WebView gastaba cerca del 5 % de un núcleo por tener uno conectado, aunque nadie lo tocara; ahora es un 0,2 %.
 
 ### Accesibilidad y equipos modestos
 - **Configuraciones → Apariencia → Escena 3D** la apaga: queda una grilla liviana con las mismas funciones. También se usa sola si el equipo no puede dibujar la escena.

@@ -28,6 +28,8 @@ Mediciones reales en el equipo de desarrollo: Windows 11 Pro, LPhoton instalado 
 | 2026-11-11 18:48 | 1813 | 32 |
 | 2026-11-11 22:39 | 778 | 159 |
 
+Con la versión 0.11.0 (2026-12-22, 155 juegos), seis arranques seguidos tardaron **612, 742, 653, 692, 680 y 641 ms**. El primero de todos, con el perfil de WebView2 vacío, tardó 2,4 s.
+
 **Resultado:** entre **0,6 s y 1,8 s**, también con 159 juegos. **Cumple** (< 4 s).
 
 > Dos valores del log quedan fuera de la tabla. Ninguno es un arranque real:
@@ -52,7 +54,22 @@ Mediciones reales en el equipo de desarrollo: Windows 11 Pro, LPhoton instalado 
 
 **Resultado:** entre **24 MB y 45 MB** mientras se juega. **Cumple** (< 100 MB).
 
-Con la ventana abierta, la etiqueta de la ficha (`CPU · RAM`) muestra en vivo ese mismo total (LPhoton más WebView2).
+> Los 24 MB no son una mejora de la 0.11.0. Cuando el juego llena la RAM, Windows recorta la de los programas en segundo plano, y el valor depende de cuánta quede libre. Sin juego y en las mismas condiciones, la 0.10.0 y la 0.11.0 ocupan lo mismo en la bandeja: **44 MB**.
+
+## Con la ventana abierta: 0.10.0 y 0.11.0
+
+La 0.11.0 dibuja la biblioteca en una escena 3D. Para saber cuánto cuesta, ambas versiones se midieron en el mismo equipo (2026-12-22), con la misma copia de una biblioteca de 155 juegos, la ventana de 1280×800 y un mando de Xbox conectado. El recorrido fue biblioteca → 4 fichas → biblioteca, y se midió 20 segundos después de la última acción. Son dos pasadas por versión.
+
+| En reposo | 0.10.0 | 0.11.0 |
+|---|---:|---:|
+| RAM total (LPhoton más WebView2) | 504 – 514 MB | 515 – 545 MB |
+| RAM propia (sin lo compartido entre procesos) | 153 – 166 MB | 142 – 175 MB |
+| Memoria de video | 230 – 234 MB | 203 – 204 MB |
+| CPU | 0 % | 0,2 % de un núcleo |
+
+La escena baja a 30 cuadros por segundo si nada se mueve y se detiene a los 20 segundos. Lo que queda en reposo es leer el mando.
+
+La etiqueta de la ficha (`CPU · RAM`) muestra en vivo la RAM total.
 
 ## Modo ligero (RF3), como referencia
 

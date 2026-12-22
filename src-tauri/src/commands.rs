@@ -1,7 +1,11 @@
 //! Comandos expuestos al frontend (`invoke`). Ver `src/lib/*.ts`.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::library::{self, gog, steam, PlatformsStatus, SyncResult};
 use crate::models::{Game, GameDetails, Platform};
@@ -9,6 +13,7 @@ use crate::community::{self, CommunityFix, NewFix};
 use crate::launcher::LaunchRequest;
 use crate::lightmode::{self, ClientLoad};
 use crate::metrics::{self, AppMetrics};
+use crate::platform::windows::{self as win, Gamepads};
 use crate::system::{self, InstallPath};
 use crate::{credentials, launcher, processes, AppState};
 
@@ -257,13 +262,36 @@ pub async fn install_status(state: State<'_, AppState>, appid: u32) -> Result<st
     .await
 }
 
-// ── Configuraciones (§6.7) ──────────────────────────────────────────────
+// ── Mando ───────────────────────────────────────────────────────────────
 
-/// La interfaz solo escucha mandos cuando hay uno: sondearlos cuesta CPU (ver lib/gamepad.ts).
+/// Cambia al empezar o terminar de leer los mandos: el hilo anterior se detiene.
+static GAMEPAD_WATCH: AtomicU64 = AtomicU64::new(0);
+
+/// Avisa por `on_change` cada cambio en los mandos, hasta `gamepad_unwatch` o hasta
+/// que la ventana se cierre. Leerlos desde el WebView cuesta mucha más CPU (ver lib/gamepad.ts).
 #[tauri::command]
-pub async fn gamepad_connected() -> Result<bool, String> {
-    blocking(crate::platform::windows::gamepad_connected).await
+pub fn gamepad_watch(window: WebviewWindow, on_change: Channel<Gamepads>) {
+    let watch = GAMEPAD_WATCH.fetch_add(1, Ordering::Relaxed) + 1;
+    std::thread::spawn(move || {
+        let (app, label) = (window.app_handle(), window.label());
+        let active = || GAMEPAD_WATCH.load(Ordering::Relaxed) == watch && app.get_webview_window(label).is_some();
+        win::watch_gamepads(active, |gamepads| {
+            let _ = on_change.send(gamepads);
+        });
+    });
 }
+
+#[tauri::command]
+pub fn gamepad_unwatch() {
+    GAMEPAD_WATCH.fetch_add(1, Ordering::Relaxed);
+}
+
+#[tauri::command]
+pub fn gamepad_rumble(duration_ms: u64) {
+    std::thread::spawn(move || win::rumble(Duration::from_millis(duration_ms.min(1_000))));
+}
+
+// ── Configuraciones (§6.7) ──────────────────────────────────────────────
 
 #[tauri::command]
 pub async fn get_autostart() -> Result<bool, String> {

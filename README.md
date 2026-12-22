@@ -41,7 +41,7 @@ Si tienes poco tiempo para jugar, no quieres perderlo cerrando publicidad, esper
 | **Bandeja del sistema** | Al jugar, LPhoton pasa a la bandeja y cierra su ventana para liberar memoria. Se vuelve a abrir con un clic en el ícono. |
 | **Configuraciones** | Modo ligero (preguntar, siempre o nunca) y la lista de procesos que se aligeran, tema claro u oscuro, iniciar con Windows (desactivado por defecto) y rutas de instalación. |
 | **Perfil** | Total de juegos y horas jugadas sumadas de todas las tiendas, desglose por plataforma, tus juegos más jugados y un espectro con una línea de luz por juego. |
-| **Teclado y mando** | Todo se maneja con el teclado o con un mando de Xbox o PlayStation. Los controles están en Configuraciones. |
+| **Teclado y mando** | Todo se maneja con el teclado. Con un mando de Xbox o PlayStation se recorre la biblioteca, se abren las fichas y se juega. Los controles están en Configuraciones. |
 | **Equipos modestos** | La escena 3D se detiene cuando no la usas, baja su resolución si el equipo no da abasto y se puede apagar: queda una grilla liviana con las mismas funciones. |
 | **Iniciar sesión con Steam** | Inicias sesión en la página oficial de Steam, en tu navegador; LPhoton recibe solo tu cuenta verificada, tu nombre y tu avatar públicos. Sin Steam, puedes entrar con un perfil local. |
 | **Actualizaciones** | LPhoton busca versiones nuevas en GitHub al iniciar y las instala con un clic. Cada instalador viene firmado y se verifica antes de instalarse. |
@@ -98,12 +98,13 @@ Así se veía LPhoton antes del rediseño de la versión 0.9.0, siguiendo las ma
 
 ## Rendimiento
 
-Mediciones reales (detalle en [`docs/rendimiento.md`](docs/rendimiento.md)). La RAM mientras juegas es de la 0.11.0; el arranque y el modo ligero se midieron con la 0.8.0 y aún no se repiten.
+Mediciones reales (detalle en [`docs/rendimiento.md`](docs/rendimiento.md)). El arranque y la ventana abierta se midieron con la 0.11.0; el modo ligero, con la 0.8.0.
 
 | Requisito | Meta | Medido |
 |---|---|---|
-| **RNF7**: arranque hasta ver la biblioteca | < 4 s | **0,6 – 1,8 s** (hasta 159 juegos) |
-| **RNF6**: RAM de LPhoton mientras juegas | < 100 MB | **24 MB** |
+| **RNF7**: arranque hasta ver la biblioteca | < 4 s | **0,6 – 0,8 s** (155 juegos) |
+| **RNF6**: RAM de LPhoton mientras juegas | < 100 MB | **24 – 45 MB** |
+| Ventana abierta, en reposo (incluye WebView2) | — | **515 – 545 MB** de RAM y 0 % de CPU |
 | Modo ligero (God of War Ragnarök) | — | **762 MB** liberados de Steam |
 
 ## Instalación
@@ -180,7 +181,7 @@ Las actualizaciones automáticas necesitan que el instalador vaya firmado con la
 - **WebGL2** sin librerías para la escena 3D (`src/engine/`).
 - **Crates de Rust:**
   - `rusqlite`: caché local
-  - `sysinfo` y `windows`: procesos, prioridad y memoria
+  - `sysinfo` y `windows`: procesos, prioridad, memoria y mandos
   - `keyring`: credenciales
   - `winreg`: registro de Windows
   - `reqwest`: Steam Web API y GOG
