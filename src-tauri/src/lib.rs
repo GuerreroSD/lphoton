@@ -149,6 +149,7 @@ pub fn run() {
             commands::delete_fix,
             commands::install_game,
             commands::install_status,
+            commands::gamepad_connected,
             commands::get_autostart,
             commands::set_autostart,
             commands::install_paths,

@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PrimaryButton, TextButton } from "../components/Button";
+import { Segmented } from "../components/Choice";
+import { GameTitle } from "../components/GameTitle";
 import { PlatformBadges } from "../components/PlatformBadge";
 import { Toast } from "../components/Toast";
 import { addFix, deleteFix, fixCounts, listFixes, pcgamingwikiUrl, validateFix, voteFix } from "../lib/community";
+import { useStageView } from "../lib/scene";
+import { scoreTitle, normalize } from "../lib/search";
 import { errorMessage, openExternal } from "../lib/tauri";
 import { useAppStore } from "../store/appStore";
-import { matchesQuery, useLibrary } from "../store/useLibrary";
+import { useLibrary } from "../store/useLibrary";
 import { FIX_KIND_LABELS, type CommunityFix, type FixKind, type Game } from "../types";
 import styles from "./Forums.module.css";
 
+const KIND_OPTIONS = (Object.keys(FIX_KIND_LABELS) as FixKind[]).map((value) => ({ value, label: FIX_KIND_LABELS[value] }));
+
 /** Foros / Comunidad (RF4, §6.6): enlace a PCGamingWiki + soluciones propias ordenadas por votos. */
 export function Forums() {
-  const { status, alphabetical } = useLibrary();
+  useStageView("calm");
+  const { status, alphabetical, recent } = useLibrary();
   const [params, setParams] = useSearchParams();
+  // Se abre en el juego que se estaba mirando.
+  const [initialId] = useState(() => useAppStore.getState().activeGameId);
   const [filter, setFilter] = useState("");
   const [counts, setCounts] = useState<Record<string, number>>({});
 
@@ -24,15 +33,16 @@ export function Forums() {
   }, []);
   useEffect(refreshCounts, [refreshCounts]);
 
-  const selectedId = params.get("juego") ?? alphabetical[0]?.game.id ?? null;
-  const selected = alphabetical.find((e) => e.game.id === selectedId) ?? alphabetical[0];
+  const selectedId = params.get("juego") ?? initialId;
+  const selected = alphabetical.find((e) => e.game.id === selectedId) ?? recent[0];
 
-  // El fondo de la app toma el arte del juego elegido.
+  // La escena toma el arte del juego elegido.
   const selectedGameId = selected?.game.id;
   useEffect(() => {
     if (selectedGameId) useAppStore.getState().setActiveGame(selectedGameId);
   }, [selectedGameId]);
-  const list = alphabetical.filter((e) => matchesQuery(e.game, filter));
+  const wanted = normalize(filter);
+  const list = alphabetical.filter((e) => scoreTitle(e.game.title, wanted) > 0);
 
   return (
     <div className={styles.forums}>
@@ -116,18 +126,14 @@ function GameCommunity({
   return (
     <div className={styles.game}>
       <header className={styles.gameHeader}>
-        <div>
-          <h2 className={styles.gameTitle}>{game.title}</h2>
-          <PlatformBadges platforms={platforms} />
-        </div>
-        <PrimaryButton onClick={() => void openExternal(pcgamingwikiUrl(game))}>
-          Ver soluciones y mods en PCGamingWiki →
-        </PrimaryButton>
+        <GameTitle title={game.title} />
+        <PlatformBadges platforms={platforms} />
+        <PrimaryButton onClick={() => void openExternal(pcgamingwikiUrl(game))}>Buscar en PCGamingWiki</PrimaryButton>
       </header>
 
       <div className={styles.sectionHeader}>
         <h3 className={styles.subtitle}>Mis soluciones y mods</h3>
-        {!formOpen && <TextButton onClick={() => setFormOpen(true)}>+ Agregar solución</TextButton>}
+        {!formOpen && <TextButton onClick={() => setFormOpen(true)}>Agregar solución</TextButton>}
       </div>
 
       {formOpen && (
@@ -182,12 +188,12 @@ function FixCard({ fix, onVote, onDelete }: { fix: CommunityFix; onVote: (d: 1 |
           ▼
         </button>
       </div>
-      <div className={styles.fixBody}>
-        <span className={`${styles.kind} ${fix.kind === "mod" ? styles.kindMod : ""}`}>{FIX_KIND_LABELS[fix.kind]}</span>
+      <div>
+        <span className={styles.kind}>{FIX_KIND_LABELS[fix.kind]}</span>
         <h4 className={styles.fixTitle}>{fix.title}</h4>
         {fix.description && <p className={styles.fixDescription}>{fix.description}</p>}
         <div className={styles.fixActions}>
-          {fix.url && <TextButton onClick={() => void openExternal(fix.url!)}>Abrir enlace →</TextButton>}
+          {fix.url && <TextButton onClick={() => void openExternal(fix.url!)}>Abrir enlace</TextButton>}
           {confirming ? (
             <span className={styles.confirm}>
               ¿Eliminar?{" "}
@@ -238,20 +244,7 @@ function FixForm({ gameId, onCancel, onSaved }: { gameId: string; onCancel: () =
 
   return (
     <form className={styles.form} onSubmit={onSubmit} noValidate>
-      <div className={styles.kindPicker} role="radiogroup" aria-label="Tipo">
-        {(Object.keys(FIX_KIND_LABELS) as FixKind[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="radio"
-            aria-checked={kind === k}
-            className={styles.kindOption}
-            onClick={() => setKind(k)}
-          >
-            {FIX_KIND_LABELS[k]}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Tipo" value={kind} options={KIND_OPTIONS} onChange={setKind} />
       <label className={styles.field}>
         <span className={styles.label}>Título</span>
         <input

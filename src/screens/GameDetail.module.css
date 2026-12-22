@@ -1,284 +1,193 @@
+/* La ficha es el arte del juego a pantalla completa; el texto vive a la izquierda. */
 .page {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  overflow-y: auto;
+  object-fit: cover;
 }
 
-/*
- * La ficha crece con la ventana, pero nunca más de lo que cabe a lo alto:
- * así el botón JUGAR queda siempre a la vista, sin desplazarse.
- */
-.frame {
-  width: min(100%, clamp(640px, calc((100vh - 400px) * 2.58), 1320px));
-  margin: 0 auto;
+/* Solo sin escena 3D: con ella, el contraste lo resuelve el shader final. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgb(var(--bg-rgb) / 0.88), transparent 20%),
+    linear-gradient(90deg, rgb(var(--bg-rgb) / 0.92) 22%, rgb(var(--bg-rgb) / 0.2) 70%);
 }
 
-.topBar {
+.back {
+  position: absolute;
+  top: calc(var(--bar-height) + 6px);
+  left: calc(var(--edge) - 6px);
+  z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-3);
-}
-
-/* Botón "Volver": píldora de vidrio. */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 36px;
-  padding: 0 var(--space-4) 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-edge);
-  color: var(--text-primary);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-nav);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  gap: 8px;
+  min-height: 40px;
+  padding-right: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  pointer-events: auto;
+  transition: color var(--t-fast) linear;
 }
 
 .back:hover {
-  box-shadow:
-    inset 0 0 0 1px var(--color-accent),
-    var(--shadow-search-hover);
-  color: var(--color-accent);
-}
-
-.back:active {
-  transform: translateX(-2px);
+  color: var(--text);
 }
 
 .backIcon {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
+  transition: transform var(--t-base) var(--ease);
 }
 
-/* Consumo de LPhoton en vivo: etiqueta apagada, valor claro. */
-.metrics {
+.back:hover .backIcon {
+  transform: translateX(-4px);
+}
+
+.sheet {
+  --col: clamp(380px, 38vw, 760px);
+  --fs-hero: clamp(38px, 5vw, 104px);
+  position: absolute;
+  inset: calc(var(--bar-height) + 48px) auto 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  width: calc(var(--col) + var(--edge) * 2);
+  padding: 8px var(--edge) clamp(24px, 5vh, 56px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+
+.sheet > * {
+  flex: none;
+  max-width: var(--col);
+  animation: focus-in var(--t-slow) var(--ease) backwards;
+}
+
+.sheet > :nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.sheet > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.sheet > :nth-child(n + 4) {
+  animation-delay: 200ms;
+}
+
+.logo {
+  width: auto;
+  max-width: min(100%, 520px);
+  height: auto;
+  max-height: clamp(110px, 24vh, 240px);
+  margin-right: auto;
+  object-fit: contain;
+  object-position: 0 50%;
+  object-view-box: var(--trim);
+  filter: drop-shadow(0 4px 30px rgb(var(--bg-rgb) / 0.6));
+  opacity: 0;
+  transition: opacity var(--t-base) linear;
+}
+
+.logo[data-ready] {
+  opacity: 1;
+}
+
+.facts {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  height: 36px;
-  margin: 0;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--glass-bg);
-  box-shadow: var(--glass-edge);
-  color: var(--text-muted);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  font-variant-numeric: tabular-nums;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  white-space: nowrap;
+  gap: 14px;
+  margin-top: clamp(16px, 2.6vh, 28px);
+  color: var(--text-2);
+  font-size: var(--fs-lead);
 }
 
-.metrics b {
-  margin-left: var(--space-1);
-  color: var(--color-accent);
-  font-weight: var(--weight-label);
-}
-
-/* Panel de vidrio: el banner arriba y la acción con los datos debajo. */
-.card {
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow: var(--glass-edge);
-}
-
-.banner {
-  position: relative;
-}
-
-/* Velo oscuro bajo el título: se lee sobre cualquier arte (en ambos temas). */
-.banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgb(var(--palette-void-rgb) / 0.92) 0%,
-    rgb(var(--palette-void-rgb) / 0.55) 30%,
-    transparent 62%
-  );
-  pointer-events: none;
-}
-
-.hero {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1600 / 620;
-  object-fit: cover;
-  background: var(--cover-placeholder);
-}
-
-.heroFallback {
-  aspect-ratio: 1600 / 620;
-  background:
-    radial-gradient(circle at 20% 25%, rgb(var(--palette-accent-rgb) / 0.42) 0, transparent 55%),
-    radial-gradient(circle at 88% 78%, rgb(var(--palette-alert-rgb) / 0.46) 0, transparent 52%),
-    var(--palette-void);
-}
-
-/* Tiendas y nombre del juego, sobre el borde inferior del banner. */
-.heading {
-  position: absolute;
-  right: var(--space-5);
-  bottom: var(--space-4);
-  left: var(--space-5);
-  z-index: 1;
+.actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px clamp(18px, 1.8vw, 30px);
+  margin-top: clamp(18px, 3vh, 32px);
 }
 
-.title {
-  margin: 0;
-  color: var(--palette-ink);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: clamp(28px, 2.7vw, 46px);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.info {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(240px, 27%);
-  gap: var(--space-5) clamp(var(--space-5), 2.4vw, var(--space-7));
-  align-items: start;
-  padding: var(--space-5);
-}
-
-/* JUGAR encendido también en reposo: es la acción de la pantalla. */
-.play {
-  min-width: 156px;
-  box-shadow: 0 0 24px 0 rgb(var(--palette-accent-rgb) / 0.4);
-}
-
-.text {
-  min-width: 0;
-}
-
-/* Estado de la instalación (sobre la descripción). */
 .install {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.installText,
-.installError {
-  margin: 0 0 var(--space-3);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-}
-
-.install .installText {
-  margin: 0;
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 220px;
 }
 
 .installText {
-  color: var(--color-success);
+  max-width: 44ch;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
 }
 
 .installError {
-  color: var(--color-alert);
+  color: var(--danger);
+  font-size: var(--fs-small);
 }
 
-/* Descripción truncada con "…". */
 .description {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
+  margin-top: clamp(18px, 3.4vh, 36px);
+  color: var(--text-2);
+  text-wrap: pretty;
+  user-select: text;
 }
 
-/* Datos del juego: etiqueta apagada a la izquierda, valor claro a la derecha. */
 .meta {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: clamp(var(--space-4), 1.6vw, var(--space-5));
-  border-left: 1px solid var(--divider);
-  font-size: var(--fs-label);
-  line-height: var(--lh-tight);
+  flex-wrap: wrap;
+  gap: 14px clamp(24px, 2.4vw, 44px);
+  margin-top: clamp(16px, 2.8vh, 30px);
 }
 
-.fact {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: var(--space-3);
-  align-items: baseline;
+.meta dt {
+  color: var(--text-2);
+  font-size: var(--fs-small);
 }
 
-.fact dt {
-  color: var(--text-muted);
-  font-weight: var(--weight-label);
+.meta dd {
+  font-weight: 600;
 }
 
-.fact dd {
-  margin: 0;
-  color: var(--text-primary);
-  font-weight: var(--weight-label);
-  overflow-wrap: anywhere;
+.community {
+  margin-top: clamp(14px, 2.4vh, 26px);
+}
+
+/* Consumo de LPhoton: discreto, pero siempre a la vista en la ficha. */
+.metrics {
+  position: absolute;
+  right: var(--edge);
+  bottom: clamp(14px, 2.4vh, 26px);
+  display: flex;
+  gap: 20px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics b {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .missing {
-  text-align: center;
-  color: var(--text-primary);
-}
-
-.missing a {
-  color: var(--color-accent);
-}
-
-/* Ventana angosta: los datos pasan a una fila bajo la descripción, que recupera su ancho. */
-@media (max-width: 1100px) {
-  .info {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .meta {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-6);
-    padding: var(--space-4) 0 0;
-    border-top: 1px solid var(--divider);
-    border-left: 0;
-  }
-  .fact {
-    display: flex;
-    gap: var(--space-2);
-  }
-}
-
-/* Acceso a la Comunidad desde la ficha (§6.3). */
-.community {
-  display: inline-block;
-  margin-top: var(--space-3);
-  color: var(--color-accent);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  position: absolute;
+  top: 45%;
+  left: var(--edge);
+  color: var(--text-2);
+  font-size: var(--fs-lead);
+  pointer-events: auto;
 }

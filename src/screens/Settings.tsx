@@ -44,6 +44,15 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: "light", label: "Claro" },
 ];
 
+const CONTROLS: { action: string; keyboard: string; gamepad: string }[] = [
+  { action: "Recorrer los juegos", keyboard: "← →", gamepad: "Cruceta o palanca" },
+  { action: "Saltar a otro año", keyboard: "Re Pág, Av Pág", gamepad: "LB, RB" },
+  { action: "Abrir la ficha y jugar", keyboard: "Enter", gamepad: "A" },
+  { action: "Volver", keyboard: "Esc", gamepad: "B" },
+  { action: "Un juego al azar", keyboard: "Espacio", gamepad: "Y" },
+  { action: "Buscar", keyboard: "Empieza a escribir", gamepad: "—" },
+];
+
 /** Configuraciones (§6.7). */
 export function Settings() {
   const hasSteamSection = useAppStore((s) => inTauri && s.linkedPlatforms.includes("steam"));
@@ -55,6 +64,7 @@ export function Settings() {
       { id: "settings-theme", label: "Apariencia" },
       { id: "settings-startup", label: "Inicio" },
       { id: "settings-paths", label: "Rutas de instalación" },
+      { id: "settings-controls", label: "Controles" },
       { id: "settings-about", label: "Acerca de" },
     ],
     [hasSteamSection],
@@ -66,6 +76,7 @@ export function Settings() {
       <AppearanceSection />
       <StartupSection />
       <InstallPathsSection />
+      <ControlsSection />
       <AboutSection />
     </SectionPage>
   );
@@ -239,9 +250,23 @@ function LightModeSection() {
 function AppearanceSection() {
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
+  const sceneEnabled = useAppStore((s) => s.sceneEnabled);
+  const sceneFailed = useAppStore((s) => s.sceneFailed);
+  const setSceneEnabled = useAppStore((s) => s.setSceneEnabled);
   return (
     <Section id="settings-theme" title="Apariencia">
       <Segmented label="Tema" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
+      <Switch
+        label="Escena 3D"
+        description={
+          sceneFailed
+            ? "Este equipo no puede dibujarla: la biblioteca se muestra como una grilla."
+            : "Dibuja la biblioteca con la tarjeta gráfica. Si la apagas, verás una grilla de portadas. Mientras juegas nunca está activa."
+        }
+        checked={sceneEnabled && !sceneFailed}
+        disabled={sceneFailed}
+        onChange={setSceneEnabled}
+      />
     </Section>
   );
 }
@@ -325,6 +350,35 @@ function InstallPathsSection() {
         </ul>
       )}
       {error && <Toast tone="error">{error}</Toast>}
+    </Section>
+  );
+}
+
+// ── Controles ───────────────────────────────────────────────────────────
+
+function ControlsSection() {
+  return (
+    <Section id="settings-controls" title="Controles">
+      <table className={styles.controls}>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visually-hidden">Acción</span>
+            </th>
+            <th scope="col">Teclado</th>
+            <th scope="col">Mando</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CONTROLS.map(({ action, keyboard, gamepad }) => (
+            <tr key={action}>
+              <th scope="row">{action}</th>
+              <td>{keyboard}</td>
+              <td>{gamepad}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Section>
   );
 }

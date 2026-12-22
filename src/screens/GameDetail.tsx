@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { BackGlyph } from "../assets/icons/icons";
 import { InstallButton, PlayButton } from "../components/Button";
+import { GameTitle } from "../components/GameTitle";
 import { useLaunchFlow } from "../components/LaunchFlow";
 import { PlatformBadges } from "../components/PlatformBadge";
 import { ProgressBar } from "../components/ProgressBar";
+import { stage } from "../engine/stage";
 import { formatBytes, getInstallStatus, installGame, type InstallStatus } from "../lib/install";
-import { formatPlaytime, getGameDetails } from "../lib/library";
+import { formatPlaytime, getGameDetails, lastPlayedAt, playtimeMinutesOn } from "../lib/library";
 import { getAppMetrics } from "../lib/metrics";
+import { useFlat, useStageView } from "../lib/scene";
 import { errorMessage } from "../lib/tauri";
+import { ago, longDate } from "../lib/time";
 import { useAppStore } from "../store/appStore";
 import { useLibrary } from "../store/useLibrary";
 import { PLATFORM_NAMES, type AppMetrics, type Game, type GameDetails, type GameSource, type Platform } from "../types";
@@ -159,16 +163,66 @@ function InstallInfo({
   return <p className={styles.installText}>No está instalado. Se instalará con {name}.</p>;
 }
 
-/** Ficha del juego: banner con el título, acción principal y datos sobre un panel de vidrio. */
+/** Recorte que quita los márgenes transparentes de un logo, para que calce con la columna de texto. */
+function trimOf(image: HTMLImageElement): string {
+  const width = 160;
+  const height = Math.max(1, Math.round((width * image.naturalHeight) / image.naturalWidth));
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return "none";
+  ctx.drawImage(image, 0, 0, width, height);
+  const { data } = ctx.getImageData(0, 0, width, height);
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 24) continue;
+    const x = ((i - 3) / 4) % width;
+    const y = Math.floor(i / 4 / width);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  if (right < left) return "none";
+  const sides = [top / height, 1 - (right + 1) / width, 1 - (bottom + 1) / height, left / width];
+  return `inset(${sides.map((v) => `${(v * 100).toFixed(2)}%`).join(" ")})`;
+}
+
+/** El logo del juego si la tienda lo tiene; si no (o si no se lee en el tema claro), su nombre. */
+function Heading({ game }: { game: Game }) {
+  const light = useAppStore((s) => s.theme === "light");
+  const [failed, setFailed] = useState(!game.logoUrl);
+  const [trim, setTrim] = useState<string | null>(null);
+  if (failed || light) return <GameTitle as="h1" title={game.title} />;
+  return (
+    <h1>
+      <img
+        className={styles.logo}
+        style={{ "--trim": trim ?? "none" } as CSSProperties}
+        data-ready={trim !== null || undefined}
+        // Hace falta para leer sus píxeles y medir los márgenes.
+        crossOrigin="anonymous"
+        src={game.logoUrl}
+        alt={game.title}
+        width={640}
+        height={360}
+        draggable={false}
+        onLoad={(e) => setTrim(trimOf(e.currentTarget))}
+        onError={() => setFailed(true)}
+      />
+    </h1>
+  );
+}
+
+/** Ficha del juego (§6.3): su arte a pantalla completa, la acción principal y sus datos. */
 export function GameDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { status, entries } = useLibrary();
   const setActiveGame = useAppStore((s) => s.setActiveGame);
   const metrics = useAppMetrics();
+  const flat = useFlat();
   const { play, checking, dialog, dialogOpen } = useLaunchFlow();
-  // Se guarda la URL que falló para no arrastrar el error a otro juego.
-  const [failedHero, setFailedHero] = useState<string | null>(null);
+  useStageView("detail");
 
   const entry = entries.find((e) => e.game.id === id);
   const game = entry?.game;
@@ -181,15 +235,22 @@ export function GameDetail() {
   const detailsState = useGameDetails(game);
   const details = detailsState?.details;
 
-  // El fondo de la app toma el arte de este juego.
+  // La escena toma el arte de este juego.
   const gameId = game?.id;
   useEffect(() => {
     if (gameId) setActiveGame(gameId);
   }, [gameId, setActiveGame]);
 
+  // Con el foco en JUGAR basta un Enter más.
+  const mainAction = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    mainAction.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [gameId]);
+
   const onPlay = () => {
     if (game && platform) void play(game.id, platform);
   };
+  const charge = (on: boolean) => stage.setCharge(on);
 
   // Volver a donde estaba el usuario (normalmente la biblioteca, con su búsqueda y filtros).
   const goBack = useCallback(() => {
@@ -199,22 +260,28 @@ export function GameDetail() {
   }, [navigate]);
 
   // Esc también vuelve, salvo con el diálogo abierto (ahí Esc solo cierra el diálogo).
+  // Las flechas pasan a la ficha vecina.
   useEffect(() => {
     if (dialogOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") goBack();
+      if (e.key === "Escape") return goBack();
+      // Sin foco en ningún control, Enter es la acción principal.
+      if (e.key === "Enter" && e.target === document.body) mainAction.current?.querySelector("button")?.click();
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      const next = step && gameId ? stage.neighbor(gameId, step) : null;
+      if (next) navigate(`/juego/${next}`, { replace: true });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dialogOpen, goBack]);
+  }, [dialogOpen, goBack, gameId, navigate]);
 
-  if (!game) {
+  if (!game || !entry) {
     return (
       <div className={styles.page}>
         <p className={styles.missing}>
           {status === "ready" || status === "error" ? (
             <>
-              No encontramos este juego en tu biblioteca. <Link to="/biblioteca">Volver a la biblioteca →</Link>
+              No encontramos este juego en tu biblioteca. <Link to="/biblioteca">Volver a la biblioteca</Link>
             </>
           ) : (
             "Cargando…"
@@ -224,91 +291,81 @@ export function GameDetail() {
     );
   }
 
+  const minutes = playtimeMinutesOn(game, entry.platforms);
+  const last = lastPlayedAt(game);
   return (
     <div className={styles.page}>
-      <div className={styles.frame} aria-hidden={dialogOpen ? true : undefined}>
-        <div className={styles.topBar}>
-          <button type="button" className={styles.back} onClick={goBack} title="Volver (Esc)">
-            <BackGlyph className={styles.backIcon} />
-            Volver
-          </button>
-          <p className={styles.metrics} aria-label="Consumo de LPhoton">
-            <span>
-              CPU <b>{metrics ? `${metrics.cpuPercent.toFixed(1)}%` : "—"}</b>
-            </span>
-            <span>
-              RAM <b>{metrics ? `${metrics.ramMb} MB` : "—"}</b>
-            </span>
-            <span>
-              Plataforma <b>{platform ? PLATFORM_NAMES[platform] : "—"}</b>
-            </span>
-          </p>
-        </div>
-        <article className={styles.card}>
-          <div className={styles.banner}>
-            {failedHero === game.heroUrl || !game.heroUrl ? (
-              <div className={styles.heroFallback} aria-hidden="true" />
-            ) : (
-              <img
-                className={styles.hero}
-                src={game.heroUrl}
-                alt=""
-                decoding="async"
-                draggable={false}
-                width={1600}
-                height={620}
-                onError={() => setFailedHero(game.heroUrl)}
-              />
-            )}
-            <div className={styles.heading}>
-              <PlatformBadges platforms={entry?.platforms ?? []} />
-              <h1 className={styles.title}>{game.title}</h1>
-            </div>
-          </div>
-          <div className={styles.info}>
-            {needsInstall ? (
-              <InstallButton
-                onClick={() => void installer.install()}
-                disabled={installer.status?.state === "downloading" || installer.status?.state === "queued"}
-                className={styles.play}
-              >
-                {installer.status?.state === "downloading" ? "Descargando" : "Instalar"}
-              </InstallButton>
-            ) : (
-              <PlayButton onClick={onPlay} disabled={!platform || checking} className={styles.play} />
-            )}
-            <div className={styles.text}>
-              {needsInstall && platform && (
-                <InstallInfo
-                  platform={platform}
-                  requested={installer.requested}
-                  status={installer.status}
-                  error={installer.error}
-                />
-              )}
-              <p className={styles.description}>
-                {details?.description ??
-                  (detailsState?.error
-                    ? `${game.title}. ${detailsState.error}`
-                    : detailsState
-                      ? game.title
-                      : "Cargando información…")}
-              </p>
-              <Link to={`/foros?juego=${encodeURIComponent(game.id)}`} className={styles.community}>
-                Soluciones y mods →
-              </Link>
-            </div>
-            <dl className={styles.meta}>
-              {source && <Fact label="Tiempo jugado" value={formatPlaytime(source.playtimeMinutes)} />}
-              {details?.genre && <Fact label="Género" value={details.genre} />}
-              {details?.developer && <Fact label="Desarrollador" value={details.developer} />}
-              {details?.protagonist && <Fact label="Protagonista" value={details.protagonist} />}
-              {details?.releaseYear && <Fact label="Lanzamiento" value={details.releaseYear} />}
-            </dl>
-          </div>
-        </article>
-      </div>
+      {flat && game.heroUrl && (
+        <>
+          <img key={game.heroUrl} className={styles.backdrop} src={game.heroUrl} alt="" draggable={false} />
+          <div className={styles.shade} />
+        </>
+      )}
+      <button type="button" className={styles.back} onClick={goBack} title="Volver (Esc)">
+        <BackGlyph className={styles.backIcon} />
+        Volver
+      </button>
 
+      <article key={game.id} className={styles.sheet} aria-hidden={dialogOpen ? true : undefined}>
+        <Heading game={game} />
+        <p className={styles.facts}>
+          <span title={last > 0 ? longDate(last) : undefined}>
+            {minutes > 0 || last > 0
+              ? [minutes > 0 && `${formatPlaytime(minutes)} jugadas`, last > 0 && ago(last)].filter(Boolean).join(" · ")
+              : "Sin estrenar"}
+          </span>
+          <PlatformBadges platforms={entry.platforms} />
+        </p>
+        <div ref={mainAction} className={styles.actions}>
+          {needsInstall ? (
+            <InstallButton
+              big
+              onClick={() => void installer.install()}
+              disabled={installer.status?.state === "downloading" || installer.status?.state === "queued"}
+            >
+              {installer.status?.state === "downloading" ? "Descargando" : "Instalar"}
+            </InstallButton>
+          ) : (
+            <PlayButton
+              big
+              onClick={onPlay}
+              disabled={!platform || checking}
+              title={platform && `Jugar con ${PLATFORM_NAMES[platform]}`}
+              onPointerEnter={() => charge(true)}
+              onPointerLeave={() => charge(false)}
+            />
+          )}
+          {needsInstall && platform && (
+            <InstallInfo
+              platform={platform}
+              requested={installer.requested}
+              status={installer.status}
+              error={installer.error}
+            />
+          )}
+        </div>
+        <p className={styles.description}>
+          {details?.description ?? detailsState?.error ?? (detailsState ? "" : "Cargando información…")}
+        </p>
+        <dl className={styles.meta}>
+          {details?.genre && <Fact label="Género" value={details.genre} />}
+          {details?.developer && <Fact label="Desarrollador" value={details.developer} />}
+          {details?.protagonist && <Fact label="Protagonista" value={details.protagonist} />}
+          {details?.releaseYear && <Fact label="Lanzamiento" value={details.releaseYear} />}
+        </dl>
+        <p className={styles.community}>
+          <Link to={`/foros?juego=${encodeURIComponent(game.id)}`}>Soluciones y mods</Link>
+        </p>
+      </article>
+
+      <p className={styles.metrics} aria-label="Consumo de LPhoton">
+        <span>
+          CPU <b>{metrics ? `${metrics.cpuPercent.toFixed(1)}%` : "—"}</b>
+        </span>
+        <span>
+          RAM <b>{metrics ? `${metrics.ramMb} MB` : "—"}</b>
+        </span>
+      </p>
       {dialog}
     </div>
   );
@@ -316,7 +373,7 @@ export function GameDetail() {
 
 function Fact({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className={styles.fact}>
+    <div>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>

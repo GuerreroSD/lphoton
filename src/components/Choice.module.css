@@ -1,109 +1,103 @@
 .segmented {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  align-self: flex-start;
+  gap: clamp(18px, 1.6vw, 28px);
 }
 
 .option {
-  height: 34px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  color: var(--color-accent);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  position: relative;
+  min-height: 40px;
+  color: var(--text-3);
+  font-weight: 600;
+  transition: color var(--t-fast) linear;
 }
 
-.option:active {
-  transform: scale(0.96);
+.option::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--spectrum);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-base) var(--ease);
 }
 
 .option:hover {
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--text);
 }
 
 .option[aria-checked="true"] {
-  background: var(--color-accent);
-  color: var(--color-bg-dark);
-  box-shadow: none;
+  color: var(--text);
 }
 
-.option:focus-visible,
-.switchRow:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.option[aria-checked="true"]::after {
+  transform: scaleX(1);
 }
 
-/* ── Interruptor ───────────────────────────────────────────────────── */
 .switchRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-5);
+  gap: var(--space-6);
   width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  color: var(--color-accent);
+  padding: 6px 0;
   text-align: left;
 }
 
-.switchRow:disabled {
-  opacity: var(--state-disabled-opacity);
-  cursor: default;
-}
-
 .switchText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: grid;
+  gap: 2px;
 }
 
 .switchLabel {
-  font-weight: var(--weight-label);
-  font-size: var(--fs-body-sm);
+  font-weight: 600;
 }
 
 .switchDescription {
-  color: var(--text-muted);
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
+  max-width: 56ch;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
 }
 
+/* Un punto de luz que recorre su riel. */
 .track {
   position: relative;
   flex: none;
-  width: 40px;
-  height: 22px;
+  width: 54px;
+  height: 30px;
   border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-  transition: background var(--duration-base) var(--ease-out);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition:
+    background-color var(--t-base) linear,
+    box-shadow var(--t-base) linear;
 }
 
 .thumb {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 14px;
-  height: 14px;
+  top: 6px;
+  left: 6px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--color-accent);
-  transition: transform var(--duration-base) var(--ease-out);
+  background: var(--text-3);
+  transition:
+    transform var(--t-base) var(--ease),
+    background-color var(--t-base) linear;
 }
 
 .switchRow[aria-checked="true"] .track {
-  background: var(--color-success);
-  box-shadow: none;
+  background: var(--action-bg);
+  box-shadow: var(--fringe);
 }
 
 .switchRow[aria-checked="true"] .thumb {
-  background: var(--color-bg-dark);
-  transform: translateX(18px);
+  background: var(--action-text);
+  transform: translateX(24px);
+}
+
+.switchRow:disabled {
+  opacity: 0.5;
 }

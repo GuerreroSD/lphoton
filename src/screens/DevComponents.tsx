@@ -1,60 +1,71 @@
-import { LightModeButton, NavButton, PlayButton, SearchIcon, SkipButton, type PreviewState } from "../components/Button";
+import { useState } from "react";
+import {
+  InstallButton, LightModeButton, NavButton, PlatformLinkButton, PlayButton, SkipButton, TextButton, type PreviewState,
+} from "../components/Button";
+import { Segmented, Switch } from "../components/Choice";
 import { Logo } from "../components/Logo";
-import { NavBar } from "../components/NavBar";
 import { PlatformBadge } from "../components/PlatformBadge";
+import { ProgressBar } from "../components/ProgressBar";
+import { Toast } from "../components/Toast";
 import styles from "./DevComponents.module.css";
-
-const NAV_LABELS = ["Biblioteca", "Foros", "Configuraciones", "Perfil"];
 
 type Row = { name: string; preview?: PreviewState; disabled?: boolean };
 const ROWS: Row[] = [
   { name: "Normal" },
-  { name: "Hover", preview: "hover" },
-  { name: "Deshabilitado / seleccionado", disabled: true },
+  { name: "Bajo el cursor", preview: "hover" },
+  { name: "Deshabilitado", disabled: true },
 ];
 
-/** Muestra de componentes en sus 3 estados, para comparar con la maqueta 00. */
+/** Muestra de los componentes base y sus estados. */
 export function DevComponents() {
+  const [option, setOption] = useState<"a" | "b" | "c">("a");
+  const [on, setOn] = useState(true);
   return (
     <main className={styles.page}>
-      <h1 className="visually-hidden">Componentes de LPhoton</h1>
-
-      <div className={styles.navbars}>
-        <NavBar demoSelected={null} />
-        <NavBar demoSelected="biblioteca" />
-      </div>
-
-      <div className={styles.matrix}>
-        {ROWS.map((row) => (
-          <div key={row.name} className={styles.row} aria-label={row.name}>
-            {NAV_LABELS.map((label) => (
-              <NavButton key={label} previewState={row.preview} disabled={row.disabled}>
-                {label}
-              </NavButton>
-            ))}
-            <PlayButton previewState={row.preview} disabled={row.disabled} />
-            <SkipButton previewState={row.preview} disabled={row.disabled} />
-            <LightModeButton previewState={row.preview} disabled={row.disabled} />
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.extras}>
-        <div className={styles.badges}>
-          <PlatformBadge platform="steam" size="md" />
-          <PlatformBadge platform="epic" size="md" />
-          <PlatformBadge platform="gog" size="md" />
+      <Logo size="display" />
+      {ROWS.map(({ name, preview, disabled }) => (
+        <section key={name} className={styles.row} aria-label={name}>
+          <h2 className={styles.name}>{name}</h2>
+          <PlayButton big previewState={preview} disabled={disabled} />
+          <PlayButton previewState={preview} disabled={disabled} />
+          <InstallButton previewState={preview} disabled={disabled} />
+          <SkipButton previewState={preview} disabled={disabled} />
+          <LightModeButton previewState={preview} disabled={disabled} />
+          <NavButton previewState={preview} selected={name === "Normal"}>
+            Biblioteca
+          </NavButton>
+          <TextButton disabled={disabled}>Ver ficha</TextButton>
+        </section>
+      ))}
+      <section className={styles.row} aria-label="Plataformas">
+        <PlatformLinkButton platform="steam" linked />
+        <PlatformLinkButton platform="epic" linked={false} />
+        <PlatformLinkButton platform="gog" linked={false} busy />
+        <PlatformBadge platform="steam" size="md" />
+        <PlatformBadge platform="epic" size="md" />
+        <PlatformBadge platform="gog" size="md" />
+      </section>
+      <section className={styles.row} aria-label="Controles">
+        <Segmented
+          label="Opciones"
+          value={option}
+          options={[
+            { value: "a", label: "Preguntar" },
+            { value: "b", label: "Siempre" },
+            { value: "c", label: "Nunca" },
+          ]}
+          onChange={setOption}
+        />
+        <div className={styles.wide}>
+          <Switch label="Interruptor" description="Con su descripción." checked={on} onChange={setOn} />
         </div>
-        <Logo boxed size="lg" />
-        <div className={styles.searchStates}>
-          <SearchIcon />
-          <SearchIcon previewState="hover" />
+        <div className={styles.wide}>
+          <ProgressBar value={0.6} label="Progreso" />
         </div>
-      </div>
-
-      <div className={styles.lightLogo}>
-        <Logo size="lg" onLight />
-      </div>
+      </section>
+      <Toast tone="success">Listo: tu cuenta tiene 14 juegos.</Toast>
+      <Toast tone="error">No pudimos leer la biblioteca.</Toast>
+      <Toast tone="info">Hay una versión nueva.</Toast>
     </main>
   );
 }

@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+// Primero los estilos globales: los de cada componente mandan sobre ellos.
 import "./styles/global.css";
+import { App } from "./App";
 
 // RNF7: tiempo hasta el primer render (en fase 2 se registra en el log como startup_ms).
 const t0 = performance.now();

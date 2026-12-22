@@ -3,7 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { isPlatformAvailable, type SteamAccount } from "../lib/accounts";
 import { getCachedLibrary, syncLibrary } from "../lib/library";
 import { errorMessage } from "../lib/tauri";
-import type { Game, LightModePreference, Platform, Theme } from "../types";
+import type { Game, LibrarySort, LibraryView, LightModePreference, Platform, Theme } from "../types";
 
 /** Filtros del panel izquierdo de la biblioteca (§6.2). */
 export interface LibraryFilters {
@@ -11,9 +11,16 @@ export interface LibraryFilters {
   platforms: Platform[];
   installedOnly: boolean;
   recentOnly: boolean;
+  /** Solo los que nunca se abrieron. */
+  unplayedOnly: boolean;
 }
 
-export const NO_FILTERS: LibraryFilters = { platforms: [], installedOnly: false, recentOnly: false };
+export const NO_FILTERS: LibraryFilters = {
+  platforms: [],
+  installedOnly: false,
+  recentOnly: false,
+  unplayedOnly: false,
+};
 
 // localStorage puede fallar (modo privado, almacenamiento bloqueado): nunca romper la app.
 const safeStorage: StateStorage = {
@@ -49,6 +56,11 @@ interface AppState {
   lightModePref: LightModePreference;
   theme: Theme;
   filters: LibraryFilters;
+  libraryView: LibraryView;
+  /** Orden del muro (el río siempre va por última sesión). */
+  wallSort: LibrarySort;
+  /** Escena 3D (WebGL). Sin ella, la biblioteca es una grilla. */
+  sceneEnabled: boolean;
   /** Plataformas cuyo aviso "Encontramos juegos de…" el usuario descartó. */
   dismissedPlatformHints: Platform[];
 
@@ -62,6 +74,8 @@ interface AppState {
   query: string;
   /** Juego activo: su arte tiñe el fondo y su portada lleva el brillo de neón. */
   activeGameId: string | null;
+  /** Este equipo no pudo dibujar la escena. */
+  sceneFailed: boolean;
 
   setUsername: (username: string | null) => void;
   signInWithSteam: (account: SteamAccount) => void;
@@ -80,6 +94,10 @@ interface AppState {
   setFilters: (filters: Partial<LibraryFilters>) => void;
   dismissPlatformHint: (platform: Platform) => void;
   setActiveGame: (id: string | null) => void;
+  setLibraryView: (view: LibraryView) => void;
+  setWallSort: (sort: LibrarySort) => void;
+  setSceneEnabled: (enabled: boolean) => void;
+  setSceneFailed: (failed: boolean) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -91,6 +109,9 @@ export const useAppStore = create<AppState>()(
       lightModePref: "ask",
       theme: "dark",
       filters: NO_FILTERS,
+      libraryView: "time",
+      wallSort: "title",
+      sceneEnabled: true,
       dismissedPlatformHints: [],
 
       games: [],
@@ -100,6 +121,7 @@ export const useAppStore = create<AppState>()(
       searchOpen: false,
       query: "",
       activeGameId: null,
+      sceneFailed: false,
 
       setUsername: (username) => set({ username }),
       signInWithSteam: (account) => set({ steamAccount: account, username: account.name }),
@@ -161,6 +183,10 @@ export const useAppStore = create<AppState>()(
       dismissPlatformHint: (platform) =>
         set((s) => ({ dismissedPlatformHints: Array.from(new Set([...s.dismissedPlatformHints, platform])) })),
       setActiveGame: (activeGameId) => set({ activeGameId }),
+      setLibraryView: (libraryView) => set({ libraryView }),
+      setWallSort: (wallSort) => set({ wallSort }),
+      setSceneEnabled: (sceneEnabled) => set({ sceneEnabled }),
+      setSceneFailed: (sceneFailed) => set({ sceneFailed }),
     }),
     {
       name: "lphoton-settings",
@@ -183,23 +209,11 @@ export const useAppStore = create<AppState>()(
         lightModePref: s.lightModePref,
         theme: s.theme,
         filters: s.filters,
+        libraryView: s.libraryView,
+        wallSort: s.wallSort,
+        sceneEnabled: s.sceneEnabled,
         dismissedPlatformHints: s.dismissedPlatformHints,
       }),
     },
   ),
 );
-
-// Pasar el cursor por encima de varias portadas camino a otra no debe cambiar el
-// fondo en cada una: el juego se activa solo si el cursor se queda un momento.
-const ACTIVATE_DELAY_MS = 110;
-let activateTimer: ReturnType<typeof setTimeout> | undefined;
-
-export function activateGameSoon(id: string) {
-  clearTimeout(activateTimer);
-  if (useAppStore.getState().activeGameId === id) return;
-  activateTimer = setTimeout(() => useAppStore.getState().setActiveGame(id), ACTIVATE_DELAY_MS);
-}
-
-export function cancelActivateGame() {
-  clearTimeout(activateTimer);
-}

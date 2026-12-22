@@ -1,242 +1,173 @@
-/* Botones base. Transiciones cortas, solo con transform, opacity y box-shadow. */
-
 .base {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface-container);
-  text-decoration: none;
+  gap: 10px;
   white-space: nowrap;
+  text-decoration: none;
   transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out),
-    opacity var(--duration-base) var(--ease-out);
+    transform var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease),
+    background-color var(--t-fast) linear,
+    color var(--t-fast) linear,
+    opacity var(--t-fast) linear;
 }
 
-.base:disabled,
-.base[aria-disabled="true"] {
-  cursor: default;
-}
-
-/* ── Pestaña de navegación (sobre la barra de vidrio) ────────────── */
-.nav {
-  position: relative;
-  height: clamp(38px, 3vw, 42px);
-  padding: 0 clamp(var(--space-3), 1.5vw, var(--space-5));
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: clamp(13px, 1vw, 15px);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-/* Subrayado de neón: se dibuja desde el centro en la pestaña activa. */
-.nav::after {
-  content: "";
-  position: absolute;
-  right: var(--space-3);
-  bottom: 3px;
-  left: var(--space-3);
-  height: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--neon-ring);
-  box-shadow: 0 0 12px 0 rgb(var(--palette-accent-rgb) / 0.8);
-  opacity: 0;
-  transform: scaleX(0.2);
-  transition:
-    opacity var(--duration-base) var(--ease-out),
-    transform var(--duration-smooth) var(--ease-soft);
-}
-
-.nav:not(:disabled):not(.selected):hover,
-.nav.previewHover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-.nav:not(:disabled):not(.selected):active {
+.base:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.nav.selected {
-  background: var(--surface-raised);
-  color: var(--color-accent);
-  cursor: default;
+.icon {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
 }
 
-.nav.selected::after {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
-.nav:disabled {
-  color: var(--state-disabled-text);
-  opacity: var(--state-disabled-opacity);
-}
-
-/* ── JUGAR / acción principal ────────────────────────────────────── */
+/* ── Acción principal: luz blanca que se dispersa en los bordes ───── */
 .play {
-  min-width: 128px;
-  height: 56px;
-  padding: 0 var(--space-6) 0 var(--space-5);
-  background: var(--palette-accent);
-  color: var(--text-on-primary);
+  min-height: 46px;
+  padding: 0 26px;
+  border-radius: var(--radius-pill);
+  background: var(--action-bg);
+  color: var(--action-text);
+  box-shadow: var(--fringe);
   font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-body-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-lead);
+  font-weight: 700;
 }
 
-.play .icon {
-  width: 14px;
-  height: 14px;
+.big {
+  min-height: clamp(54px, 4.2vw, 68px);
+  padding: 0 clamp(30px, 2.6vw, 44px) 0 clamp(26px, 2.2vw, 38px);
+  gap: 14px;
+  font-size: clamp(21px, 1.6vw, 28px);
 }
 
-.play:not(:disabled):hover,
+.play:hover:not(:disabled),
 .play.previewHover {
-  box-shadow: var(--shadow-play-hover);
-  transform: translate(-1px, -1px);
-}
-
-.play:not(:disabled):active {
-  transform: translate(0, 0);
-  box-shadow: none;
+  transform: scale(1.035);
+  box-shadow: var(--fringe-strong);
 }
 
 .play:disabled {
-  opacity: var(--state-disabled-opacity);
+  background: var(--fill-hover);
+  color: var(--text-3);
+  box-shadow: none;
 }
 
-/* ── Omitir (diálogo, texto sin mayúsculas) ──────────────────────── */
+/* ── Secundario: solo el filo ─────────────────────────────────────── */
 .skip {
-  height: 36px;
-  padding: 0 var(--space-5);
-  color: var(--color-alert);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-body-sm);
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+  font-weight: 600;
 }
 
-.skip:not(:disabled):hover,
+.skip:hover:not(:disabled),
 .skip.previewHover {
-  box-shadow: var(--shadow-skip-hover);
+  background: var(--fill-hover);
 }
 
 .skip:disabled {
-  opacity: var(--state-disabled-opacity);
+  opacity: 0.5;
 }
 
-/* ── Activar modo ligero ─────────────────────────────────────────── */
-.light {
-  height: 36px;
-  padding: 0 var(--space-3);
-  color: var(--color-success);
+/* ── Navegación ───────────────────────────────────────────────────── */
+.nav {
+  min-height: 40px;
+  color: var(--text-2);
   font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-body-sm);
+  font-size: var(--fs-small);
+  font-weight: 700;
 }
 
-.light:not(:disabled):hover,
-.light.previewHover {
-  box-shadow: var(--shadow-light-hover);
+.nav::after,
+.text::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--spectrum);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--t-base) var(--ease);
 }
 
-.light:disabled {
-  opacity: var(--state-disabled-opacity);
+.nav:hover,
+.nav.previewHover {
+  color: var(--text);
 }
 
-/* ── Lupa ────────────────────────────────────────────────────────── */
-.search {
-  flex: none;
-  width: clamp(38px, 3vw, 42px);
-  height: clamp(38px, 3vw, 42px);
-  padding: 0;
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--text-muted);
+.nav.selected {
+  color: var(--text);
 }
 
-.search svg {
-  width: 20px;
-  height: 20px;
+.nav.selected::after {
+  transform: scaleX(1);
 }
 
-.search:hover,
-.search.previewHover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+/* ── Enlace discreto ──────────────────────────────────────────────── */
+.text {
+  min-height: 34px;
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
-.search:active {
-  transform: scale(0.94);
+.text::after {
+  bottom: 3px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scaleX(1);
 }
 
-.search.selected {
-  background: var(--surface-raised);
-  color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--border-subtle), var(--shadow-search-hover);
+.text:hover:not(:disabled)::after {
+  opacity: 1;
 }
 
-/* ── Botón de vinculación de plataforma (Login / Configuraciones) ── */
+.text:disabled {
+  color: var(--text-3);
+}
+
+/* ── Vincular plataforma ──────────────────────────────────────────── */
 .platform {
-  height: 52px;
-  min-width: 172px;
-  padding: 0 var(--space-5);
-  color: var(--color-accent);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-nav);
+  min-height: 58px;
+  padding: 0 20px;
+  gap: 10px;
   justify-content: flex-start;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 600;
 }
 
 .platform .icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--platform-icon);
+  width: 22px;
+  height: 22px;
 }
 
-.platform:not(:disabled):hover {
-  box-shadow: inset 0 0 0 1px var(--border-subtle), var(--shadow-nav-hover);
+.platform:hover:not(:disabled) {
+  background: var(--fill-hover);
 }
 
 .platform.selected {
-  color: var(--color-success);
-  box-shadow: inset 0 0 0 1px var(--color-success);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .platform:disabled {
-  opacity: var(--state-disabled-opacity);
+  color: var(--text-2);
 }
 
 .platformState {
   margin-left: auto;
-  padding-left: var(--space-4);
-  font-family: var(--font-body);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-}
-
-/* ── Enlace de texto discreto ────────────────────────────────────── */
-.text {
-  height: auto;
-  padding: var(--space-1) var(--space-2);
-  background: transparent;
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.text:hover {
-  box-shadow: inset 0 -1px 0 var(--color-accent);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
 }

@@ -32,8 +32,12 @@ export interface Game {
   description?: string;
   /** Portada vertical 2:3 (600×900). */
   coverUrl: string;
-  /** Banner horizontal para la ficha. */
+  /** Portada en alta (600×900) para el juego enfocado, si la tienda la tiene. */
+  coverHdUrl?: string;
+  /** Banner horizontal: ilumina la escena y es el fondo de la ficha. */
   heroUrl: string;
+  /** Logo del juego con fondo transparente, si la tienda lo tiene. */
+  logoUrl?: string;
 }
 
 export interface GameDetails {
@@ -83,6 +87,9 @@ export interface LaunchProgress {
 
 export type LightModePreference = "ask" | "always" | "never";
 export type Theme = "dark" | "light";
+/** Formación de la biblioteca: río ordenado por última sesión, o muro con todo a la vista. */
+export type LibraryView = "time" | "wall";
+export type LibrarySort = "recent" | "title" | "hours";
 
 /** Comunidad (RF4): solución técnica o mod de rendimiento guardado por el usuario. */
 export type FixKind = "fix" | "mod";

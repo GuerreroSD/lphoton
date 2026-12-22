@@ -1,62 +1,51 @@
 .overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-5);
-  background: rgb(var(--color-bg-dark-rgb) / 0.45);
-  -webkit-backdrop-filter: blur(var(--blur-backdrop));
-  backdrop-filter: blur(var(--blur-backdrop));
-  animation: fade-in var(--duration-base) var(--ease-out);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+  background: rgb(var(--bg-rgb) / 0.55);
+  pointer-events: auto;
+  animation: fade var(--t-base) linear;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .panel {
-  width: min(420px, 100%);
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  width: min(560px, 100%);
+  padding: clamp(28px, 2.6vw, 44px);
   border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  box-shadow: var(--shadow-modal);
-  animation: rise var(--duration-base) var(--ease-out);
+  background: var(--sheet);
+  backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-sheet);
+  animation: focus-in var(--t-slow) var(--ease);
 }
 
 .title {
-  margin: 0 0 var(--space-5) var(--space-6);
-  color: var(--color-accent);
   font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-title-sm);
-  text-transform: uppercase;
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  text-wrap: balance;
 }
 
 .body {
-  margin: 0 var(--space-4) var(--space-4) var(--space-6);
-  color: var(--color-accent);
-  font-size: var(--fs-body-sm);
-  line-height: var(--lh-body);
-}
-
-.body p {
-  margin: 0;
+  margin-top: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--fs-lead);
+  text-wrap: pretty;
 }
 
 .actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
 }

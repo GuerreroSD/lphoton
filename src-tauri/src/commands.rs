@@ -259,6 +259,12 @@ pub async fn install_status(state: State<'_, AppState>, appid: u32) -> Result<st
 
 // ── Configuraciones (§6.7) ──────────────────────────────────────────────
 
+/// La interfaz solo escucha mandos cuando hay uno: sondearlos cuesta CPU (ver lib/gamepad.ts).
+#[tauri::command]
+pub async fn gamepad_connected() -> Result<bool, String> {
+    blocking(crate::platform::windows::gamepad_connected).await
+}
+
 #[tauri::command]
 pub async fn get_autostart() -> Result<bool, String> {
     blocking(system::autostart_enabled).await

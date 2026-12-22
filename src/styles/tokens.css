@@ -1,181 +1,83 @@
 /*
- * LPhoton – Design tokens (LPHOTON.md §5 + docs/guia-de-estilos.pdf).
- * Única fuente de colores, tipografías, tamaños, radios y sombras.
+ * LPhoton – Design tokens (LPHOTON.md §5).
+ * Única fuente de colores, tipografías, tamaños, radios y movimiento.
  * Los componentes NO deben usar hex sueltos: solo var(--…).
+ *
+ * La interfaz es luz: tinta blanca sobre el vacío. El color lo pone el juego
+ * activo; la paleta de marca aparece solo como dispersión (celeste → morado →
+ * rosado), igual que la luz blanca al pasar por un prisma. La escena 3D lee de
+ * aquí sus colores (components/Scene.tsx).
  */
 
 :root {
-  /* ── 5.1 Paleta base (valores de la guía) ───────────────────────── */
+  /* ── Paleta base ────────────────────────────────────────────────── */
   --palette-primary: #b636c7; /* Morado velocidad */
   --palette-accent: #00f0ff; /* Celeste luz */
   --palette-alert: #ff007f; /* Rosado señal */
   --palette-success: #00e676; /* Verde éxito */
-  --palette-deep: #4a1550; /* Morado intenso */
-  --palette-neutral-light: #dbc5dd; /* Neutral claro */
-  --palette-neutral-dark: #2d1b36; /* Neutral oscuro */
-  --palette-navbar: #af89c5; /* Lavanda (pantalla de carga y barras de progreso) */
-  --palette-void: #06070d; /* Negro azulado: fondo profundo del launcher */
-  --palette-ink: #eef1f8; /* Blanco frío: títulos sobre el arte de los juegos */
+  --palette-neutral-dark: #2d1b36; /* Tinta en el tema claro */
+  --palette-void: #06070d; /* Vacío: fondo del tema oscuro */
+  --palette-daylight: #e9ecf4; /* Luz de día: fondo del tema claro */
+  --palette-ink: #eef1f8; /* Luz blanca: texto y acción principal */
+  --palette-danger: #ff6b9f; /* Rosado señal, aclarado para texto (7:1 sobre el vacío) */
 
-  /* Canales RGB para transparencias: rgb(var(--x-rgb) / 0.5) */
   --palette-primary-rgb: 182 54 199;
   --palette-accent-rgb: 0 240 255;
   --palette-alert-rgb: 255 0 127;
-  --palette-success-rgb: 0 230 118;
-  --palette-deep-rgb: 74 21 80;
-  --palette-neutral-light-rgb: 219 197 221;
   --palette-neutral-dark-rgb: 45 27 54;
-  --palette-navbar-rgb: 175 137 197;
-  --palette-black-rgb: 0 0 0;
   --palette-void-rgb: 6 7 13;
+  --palette-daylight-rgb: 233 236 244;
   --palette-ink-rgb: 238 241 248;
 
-  /* ── Tokens semánticos (LPHOTON.md §5.1) ────────────────────────── */
-  --color-primary: var(--palette-primary);
-  --color-accent: var(--palette-accent);
-  --color-alert: var(--palette-alert);
-  --color-success: var(--palette-success);
-  --color-deep: var(--palette-deep);
-  --color-bg-light: var(--palette-neutral-light);
-  --color-bg-dark: var(--palette-void);
-  --color-navbar: var(--palette-navbar);
+  /* ── Roles (cambian con el tema) ────────────────────────────────── */
+  --bg: var(--palette-void);
+  --bg-rgb: var(--palette-void-rgb);
+  --ink: var(--palette-ink);
+  --ink-rgb: var(--palette-ink-rgb);
+  --text: rgb(var(--ink-rgb) / 0.97);
+  --text-2: rgb(var(--ink-rgb) / 0.76);
+  --text-3: rgb(var(--ink-rgb) / 0.68); /* 7:1 sobre el fondo */
+  --line: rgb(var(--ink-rgb) / 0.14);
+  --line-strong: rgb(var(--ink-rgb) / 0.34);
+  --fill: rgb(var(--ink-rgb) / 0.07);
+  --fill-hover: rgb(var(--ink-rgb) / 0.13);
+  --sheet: rgb(var(--bg-rgb) / 0.8); /* diálogos y avisos */
+  --sheet-filter: blur(30px) saturate(1.4);
+  --action-bg: var(--palette-ink); /* JUGAR: luz blanca */
+  --action-text: var(--palette-void);
+  --focus: var(--palette-accent);
+  --success: var(--palette-success);
+  --danger: var(--palette-danger);
 
-  --color-primary-rgb: var(--palette-primary-rgb);
-  --color-accent-rgb: var(--palette-accent-rgb);
-  --color-alert-rgb: var(--palette-alert-rgb);
-  --color-success-rgb: var(--palette-success-rgb);
-  --color-deep-rgb: var(--palette-deep-rgb);
-  --color-bg-dark-rgb: var(--palette-void-rgb);
-  --color-bg-light-rgb: var(--palette-neutral-light-rgb);
+  /* Dispersión: la luz blanca separada en los colores de la marca. */
+  --spectrum: linear-gradient(90deg, var(--palette-accent), var(--palette-primary) 52%, var(--palette-alert));
+  --fringe:
+    -3px 0 16px -3px rgb(var(--palette-accent-rgb) / 0.6), 3px 0 16px -3px rgb(var(--palette-alert-rgb) / 0.55);
+  --fringe-strong:
+    -10px 0 34px -6px rgb(var(--palette-accent-rgb) / 0.75), 10px 0 34px -6px rgb(var(--palette-alert-rgb) / 0.7),
+    0 0 70px -10px rgb(var(--palette-ink-rgb) / 0.45);
+  --shadow-sheet: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.12), 0 40px 90px -20px rgb(0 0 0 / 0.7);
 
-  /* ── Roles de superficie y texto (cambian con el tema) ─────────── */
-  --surface-app: var(--palette-void); /* fondo de pantallas */
-  --surface-container: #12131c; /* botones, paneles y modales (opaco) */
-  --surface-sunken: rgb(var(--palette-black-rgb) / 0.32); /* campos de texto */
-  --surface-navbar: var(--glass-bg);
-  --surface-chip: var(--color-navbar); /* tarjeta lavanda de la pantalla de carga */
-  --surface-dev: var(--color-bg-light); /* fondo de la página de componentes (maqueta 00) */
-  --surface-raised: rgb(var(--palette-ink-rgb) / 0.045); /* tarjetas y filas resaltadas */
-  --surface-hover: rgb(var(--palette-ink-rgb) / 0.07); /* fila bajo el cursor */
-  --text-strong: var(--color-accent); /* texto principal sobre fondos oscuros */
-  --text-primary: var(--palette-ink); /* nombres de juegos y títulos sobre el arte */
-  --text-muted: var(--palette-neutral-light); /* texto secundario: ayudas y notas */
-  --text-on-chip: var(--color-deep); /* texto sobre lavanda (4.76:1) */
-  --text-on-primary: var(--palette-void); /* texto del botón JUGAR, sobre celeste */
-  --border-container: var(--color-accent);
-  --border-subtle: rgb(var(--color-accent-rgb) / 0.35);
-  --divider: rgb(var(--palette-ink-rgb) / 0.1);
-  --platform-icon: var(--color-bg-light);
-  --scrollbar-thumb: rgb(var(--palette-ink-rgb) / 0.16);
-  --scrollbar-thumb-hover: rgb(var(--palette-accent-rgb) / 0.6);
-  --cover-placeholder: rgb(var(--palette-ink-rgb) / 0.06);
-  --cover-scrim: linear-gradient(
-    to top,
-    rgb(var(--palette-void-rgb) / 0.98) 0%,
-    rgb(var(--palette-void-rgb) / 0.94) 58%,
-    rgb(var(--palette-void-rgb) / 0.6) 80%,
-    transparent 100%
-  ); /* velo bajo el nombre y el botón de la portada (siempre oscuro) */
+  /* Logo (§5.3) */
+  --logo-gradient: linear-gradient(90deg, var(--palette-accent), var(--palette-alert) 58%, var(--palette-primary));
 
-  /* ── Vidrio oscuro: barra superior, panel lateral y ficha ───────── */
-  --glass-bg: rgb(var(--palette-void-rgb) / 0.52);
-  --glass-bg-strong: rgb(var(--palette-void-rgb) / 0.72);
-  --glass-filter: blur(28px) saturate(1.5);
-  /* Filo de 1 px y un brillo en el borde superior, como un vidrio iluminado desde arriba. */
-  --glass-edge:
-    inset 0 0 0 1px rgb(var(--palette-ink-rgb) / 0.09), inset 0 1px 0 0 rgb(var(--palette-ink-rgb) / 0.12),
-    0 18px 40px -18px rgb(var(--palette-black-rgb) / 0.7);
+  /* ── Tipografía ─────────────────────────────────────────────────── */
+  --font-logo: "Faster One", system-ui, sans-serif;
+  --font-title: "Chakra Petch", "Segoe UI", system-ui, sans-serif; /* títulos y cifras grandes: 700 */
+  --font: "Montserrat", "Segoe UI", system-ui, sans-serif; /* cuerpo 400, etiquetas 600 */
 
-  /* ── Ambiente: arte del juego activo, desenfocado detrás de todo ─ */
-  --ambient-opacity: 0.62;
-  --ambient-blur: 72px;
-  --ambient-veil:
-    radial-gradient(120% 85% at 50% 0%, transparent 0%, rgb(var(--palette-void-rgb) / 0.5) 72%),
-    linear-gradient(to bottom, rgb(var(--palette-void-rgb) / 0.28) 0%, rgb(var(--palette-void-rgb) / 0.82) 100%);
-  --ambient-glow:
-    radial-gradient(60% 55% at 8% 0%, rgb(var(--palette-accent-rgb) / 0.2) 0, transparent 70%),
-    radial-gradient(55% 60% at 100% 100%, rgb(var(--palette-alert-rgb) / 0.18) 0, transparent 70%);
+  --fs-hero: clamp(40px, 5.6vw, 120px); /* nombre del juego */
+  --fs-h1: clamp(32px, 3vw, 54px);
+  --fs-h2: clamp(19px, 1.45vw, 26px);
+  --fs-lead: clamp(16px, 1.1vw, 20px);
+  --fs-body: clamp(15px, 0.95vw, 18px);
+  --fs-small: clamp(13px, 0.8vw, 15px);
+  --fs-micro: clamp(12px, 0.7vw, 13px);
+  --fs-logo-nav: clamp(22px, 1.7vw, 28px);
+  --fs-logo-lg: clamp(52px, 5.4vw, 84px);
+  --fs-logo-display: 75px;
 
-  /* ── Neón de la carátula activa: celeste y rosado del logo ──────── */
-  --neon-ring: linear-gradient(140deg, var(--palette-accent) 0%, var(--palette-accent) 30%, var(--palette-alert) 100%);
-  --neon-glow:
-    -10px -8px 34px -6px rgb(var(--palette-accent-rgb) / 0.6), 12px 14px 44px -6px rgb(var(--palette-alert-rgb) / 0.55);
-
-  /* Estado "deshabilitado / seleccionado" (maqueta 00) */
-  --state-disabled-bg: rgb(var(--palette-neutral-dark-rgb) / 0.4);
-  --state-disabled-text: rgb(var(--palette-accent-rgb) / 0.62);
-  --state-disabled-opacity: 0.5;
-
-  /* Logo: degradado según el fondo (§5.3) */
-  --logo-gradient: linear-gradient(
-    90deg,
-    var(--color-accent) 0%,
-    var(--color-alert) 58%,
-    var(--color-primary) 100%
-  );
-  --logo-gradient-on-light: linear-gradient(90deg, var(--color-primary) 0%, var(--color-alert) 100%);
-  --logo-box-bg: var(--color-bg-dark);
-
-  /* Pantalla de carga: luces de fondo (§6.5) */
-  --glow-accent: rgb(var(--palette-accent-rgb) / 0.78);
-  --glow-alert: rgb(var(--palette-alert-rgb) / 0.72);
-
-  /* ── 5.2 Tipografías ────────────────────────────────────────────── */
-  --font-display: "Faster One", system-ui, sans-serif;
-  --font-title: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Montserrat", "Segoe UI", system-ui, sans-serif;
-
-  --weight-display: 400;
-  --weight-title: 700;
-  --weight-body: 400;
-  --weight-label: 600;
-
-  /* Tamaños por rol */
-  --fs-display: 75px; /* Display – Faster One */
-  --fs-logo-lg: 56px; /* Logo en la pantalla de carga */
-  --fs-logo-nav: clamp(24px, 2.1vw, 32px); /* Logo de la navbar: crece con la ventana */
-  /*
-   * El mínimo de cada rol es el valor de la guía (24 / 16 / 12 px). En ventanas
-   * grandes crecen un poco con el ancho para que la interfaz no quede diminuta.
-   */
-  --fs-title: clamp(24px, 1.5vw, 30px); /* Título – Chakra Petch 700 */
-  --fs-title-sm: clamp(18px, 1.15vw, 22px); /* Títulos de diálogos y estados */
-  --fs-nav: 14px; /* Botones de navegación (mayúsculas, menor que el título) */
-  --fs-body: clamp(16px, 0.95vw, 18px); /* Cuerpo – Montserrat 400 */
-  --fs-body-sm: clamp(14px, 0.82vw, 16px); /* Cuerpo compacto (diálogos, tarjetas) */
-  --fs-label: clamp(12px, 0.72vw, 14px); /* Etiqueta – Montserrat 600 */
-
-  --lh-body: 1.45;
-  --lh-tight: 1.2;
-  --tracking-caps: 0.04em;
-
-  /* ── Radios ─────────────────────────────────────────────────────── */
-  --radius-sm: 4px;
-  --radius-md: 8px; /* botones */
-  --radius-lg: 12px; /* contenedores, modales */
-  --radius-xl: 18px; /* paneles de vidrio */
-  --radius-pill: 999px;
-
-  /* ── Sombras (estados hover) ────────────────────────────────────── */
-  --shadow-nav-hover: 2px 3px 0 0 var(--color-accent), 2px 3px 8px 0 rgb(var(--color-accent-rgb) / 0.35);
-  --shadow-play-hover: 3px 4px 0 0 var(--palette-alert), 0 0 26px 0 rgb(var(--palette-accent-rgb) / 0.55);
-  --shadow-skip-hover: 2px 3px 0 0 rgb(var(--color-alert-rgb) / 0.55), 0 0 10px 0 rgb(var(--color-alert-rgb) / 0.35);
-  --shadow-light-hover: 2px 3px 0 0 rgb(var(--color-accent-rgb) / 0.55), 0 0 10px 0 rgb(var(--color-success-rgb) / 0.35);
-  --shadow-search-hover: 0 0 14px 0 rgb(var(--color-accent-rgb) / 0.55);
-  --shadow-cover: 0 0 0 1px rgb(var(--palette-ink-rgb) / 0.08), 0 14px 28px -14px rgb(var(--palette-black-rgb) / 0.9);
-  --shadow-row-active: inset 3px 0 0 var(--color-accent);
-  --shadow-card-success: 0 4px 14px 0 rgb(var(--color-success-rgb) / 0.18);
-  --shadow-modal: inset 0 0 0 1px rgb(var(--palette-ink-rgb) / 0.1), 0 24px 60px 0 rgb(var(--palette-black-rgb) / 0.7);
-
-  /* ── Movimiento (solo transform, opacity y box-shadow) ──────────── */
-  --duration-fast: 120ms;
-  --duration-base: 150ms;
-  --duration-smooth: 260ms; /* escala de la portada bajo el cursor */
-  --duration-ambient: 800ms; /* fundido del arte de fondo */
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* ── Espaciado y layout ─────────────────────────────────────────── */
+  /* ── Espaciado y formas ─────────────────────────────────────────── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -184,72 +86,39 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+  --edge: clamp(28px, 3.2vw, 64px); /* aire entre el contenido y la ventana */
+  --bar-height: clamp(56px, 4.4vw, 68px);
+  --column: clamp(520px, 46vw, 860px); /* columna de lectura */
+  --radius: 12px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
 
-  --navbar-height: clamp(56px, 4.6vw, 64px);
-  --shell-gap: clamp(var(--space-3), 1.1vw, var(--space-4)); /* aire entre los paneles y el borde de la ventana */
-  --sidebar-width: clamp(292px, 23vw, 372px);
-  --cover-width: 176px; /* ancho de la maqueta 01 */
-  --cover-min: clamp(176px, 12.5vw, 240px); /* ancho mínimo de columna en la grilla */
-  --page-width: clamp(760px, 58vw, 1080px); /* columna de Configuraciones y Perfil */
-  --blur-backdrop: 10px;
+  /* ── Movimiento ─────────────────────────────────────────────────── */
+  --t-fast: 140ms;
+  --t-base: 260ms;
+  --t-slow: 620ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: dark;
 }
 
-/*
- * Modo claro (§5.1): se intercambian los tokens. El neutral claro pasa a ser el
- * fondo y el morado intenso el texto (par aprobado, 7.6:1). Verde y rosado se
- * oscurecen para mantener 4.5:1 sobre el neutral claro (los originales no
- * llegan: 1.6:1 y 2.5:1). Las maquetas usan el oscuro, que es el predeterminado.
- */
+/* Tema claro: el mismo espacio a plena luz. */
 :root[data-theme="light"] {
-  --palette-success-on-light: #00592f; /* 5.2:1 sobre #DBC5DD */
-  --palette-success-on-light-rgb: 0 89 47;
-  --palette-alert-on-light: #a3004f; /* 5.0:1 sobre #DBC5DD */
-  --palette-alert-on-light-rgb: 163 0 79;
-
-  --color-accent: var(--palette-deep);
-  --color-accent-rgb: var(--palette-deep-rgb);
-  --color-bg-dark: var(--palette-neutral-light);
-  --color-bg-dark-rgb: var(--palette-neutral-light-rgb);
-  --color-success: var(--palette-success-on-light);
-  --color-success-rgb: var(--palette-success-on-light-rgb);
-  --color-alert: var(--palette-alert-on-light);
-  --color-alert-rgb: var(--palette-alert-on-light-rgb);
-
-  --surface-app: var(--palette-neutral-light);
-  --surface-container: var(--palette-neutral-light);
-  --text-primary: var(--palette-deep);
-  --glass-bg: rgb(var(--palette-neutral-light-rgb) / 0.58);
-  --glass-bg-strong: rgb(var(--palette-neutral-light-rgb) / 0.8);
-  --glass-edge:
-    inset 0 0 0 1px rgb(var(--palette-deep-rgb) / 0.16), inset 0 1px 0 0 rgb(255 255 255 / 0.5),
-    0 18px 40px -22px rgb(var(--palette-deep-rgb) / 0.5);
-  --ambient-opacity: 0.4;
-  --ambient-veil: linear-gradient(
-    to bottom,
-    rgb(var(--palette-neutral-light-rgb) / 0.35) 0%,
-    rgb(var(--palette-neutral-light-rgb) / 0.8) 100%
-  );
-  --surface-sunken: rgb(var(--palette-deep-rgb) / 0.07);
-  --surface-raised: rgb(var(--palette-deep-rgb) / 0.05);
-  --surface-hover: rgb(var(--palette-deep-rgb) / 0.08);
-  --text-strong: var(--palette-deep);
-  --text-muted: rgb(var(--palette-deep-rgb) / 0.82); /* 5.8:1 sobre el neutral claro; 5.4:1 en tarjetas */
-  /* JUGAR conserva el celeste con texto oscuro. */
-  --text-on-primary: var(--palette-void);
-  --border-container: var(--palette-deep);
-  --border-subtle: rgb(var(--palette-deep-rgb) / 0.35);
-  --divider: rgb(var(--palette-deep-rgb) / 0.22);
-  --platform-icon: var(--palette-deep);
-  --scrollbar-thumb: rgb(var(--palette-deep-rgb) / 0.3);
-  --scrollbar-thumb-hover: rgb(var(--palette-deep-rgb) / 0.6);
-  --cover-placeholder: rgb(var(--palette-deep-rgb) / 0.08);
-  --state-disabled-bg: rgb(var(--palette-deep-rgb) / 0.1);
-  --state-disabled-text: rgb(var(--palette-deep-rgb) / 0.78);
-  --logo-gradient: var(--logo-gradient-on-light);
-  --shadow-play-hover: 3px 4px 0 0 var(--palette-deep), 0 0 22px 0 rgb(var(--palette-accent-rgb) / 0.6);
-  --shadow-modal: inset 0 0 0 1px rgb(var(--palette-deep-rgb) / 0.2), 0 24px 60px 0 rgb(var(--palette-deep-rgb) / 0.35);
-  --shadow-cover: 0 0 0 1px rgb(var(--palette-deep-rgb) / 0.18), 0 14px 28px -16px rgb(var(--palette-deep-rgb) / 0.6);
+  --bg: var(--palette-daylight);
+  --bg-rgb: var(--palette-daylight-rgb);
+  --ink: var(--palette-neutral-dark);
+  --ink-rgb: var(--palette-neutral-dark-rgb);
+  --text-2: rgb(var(--ink-rgb) / 0.84);
+  --text-3: rgb(var(--ink-rgb) / 0.74); /* 5.6:1 sobre el fondo */
+  --line: rgb(var(--ink-rgb) / 0.16);
+  --line-strong: rgb(var(--ink-rgb) / 0.4);
+  --sheet: rgb(var(--bg-rgb) / 0.86);
+  --action-bg: var(--palette-neutral-dark);
+  --action-text: var(--palette-ink);
+  --focus: var(--palette-primary);
+  --success: #00592f; /* 8:1 sobre el fondo claro */
+  --danger: #a3004f; /* 7:1 sobre el fondo claro */
+  --logo-gradient: linear-gradient(90deg, var(--palette-primary), var(--palette-alert));
+  --shadow-sheet: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.12), 0 40px 90px -30px rgb(var(--ink-rgb) / 0.5);
   color-scheme: light;
 }

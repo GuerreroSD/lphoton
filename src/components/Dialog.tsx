@@ -9,11 +9,7 @@ interface DialogProps {
   onDismiss: () => void;
 }
 
-/**
- * Modal sobre el contenido actual. El fondo se desenfoca con backdrop-filter
- * (la navbar queda nítida, como en la maqueta 03). Debe montarse dentro de
- * un contenedor con position: relative.
- */
+/** Modal sobre toda la ventana (los botones de la ventana siguen a mano). */
 export function Dialog({ title, children, actions, onDismiss }: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -33,6 +29,12 @@ export function Dialog({ title, children, actions, onDismiss }: DialogProps) {
       if (e.key === "Escape") {
         e.preventDefault();
         dismissRef.current();
+      }
+      // Con flechas (o la cruceta del mando) también se pasa de un botón a otro.
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && buttons && buttons.length > 0) {
+        e.preventDefault();
+        const at = Array.from(buttons).indexOf(document.activeElement as HTMLButtonElement);
+        buttons[(at + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length].focus();
       }
       // Mantener el foco dentro del diálogo.
       if (e.key === "Tab" && buttons && buttons.length > 0) {

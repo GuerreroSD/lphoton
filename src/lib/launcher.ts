@@ -22,12 +22,13 @@ export interface LaunchHandlers {
   onError: (message: string) => void;
 }
 
-export const LAUNCH_STEP_LABELS: Record<LaunchStep, string> = {
-  "client-started": "Cliente iniciado en modo silencioso",
-  "license-validated": "Licencia validada",
-  "game-detected": "Proceso del juego detectado",
-  "light-mode-applied": "Modo ligero aplicado",
-};
+/** Pasos en el orden en que ocurren (el último, solo con modo ligero). */
+export const LAUNCH_STEPS: { id: LaunchStep; doing: string; done: string }[] = [
+  { id: "client-started", doing: "Iniciando el cliente en silencio", done: "Cliente iniciado en silencio" },
+  { id: "license-validated", doing: "Validando la licencia", done: "Licencia validada" },
+  { id: "game-detected", doing: "Esperando el proceso del juego", done: "Juego detectado" },
+  { id: "light-mode-applied", doing: "Aligerando el cliente", done: "Modo ligero activo" },
+];
 
 // Evita lanzar dos veces el mismo juego si la pantalla se monta de nuevo
 // (React StrictMode en desarrollo, o volver atrás y adelante enseguida).

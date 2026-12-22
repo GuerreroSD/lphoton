@@ -48,8 +48,9 @@ Mediciones reales en el equipo de desarrollo: Windows 11 Pro, LPhoton instalado 
 | Dead by Daylight (Steam) | 42 |
 | God of War Ragnarök (Steam) | 45 |
 | Fortnite (Epic) | 35 |
+| Dead by Daylight (Steam), versión 0.11.0 | 24 |
 
-**Resultado:** entre **35 MB y 45 MB** mientras se juega. **Cumple** (< 100 MB).
+**Resultado:** entre **24 MB y 45 MB** mientras se juega. **Cumple** (< 100 MB).
 
 Con la ventana abierta, la etiqueta de la ficha (`CPU · RAM`) muestra en vivo ese mismo total (LPhoton más WebView2).
 

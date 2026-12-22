@@ -1,0 +1,12 @@
+.axis {
+  position: relative;
+  height: 20px;
+}
+
+.tick {
+  position: absolute;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  white-space: nowrap;
+}

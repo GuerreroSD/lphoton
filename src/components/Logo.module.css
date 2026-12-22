@@ -1,21 +1,16 @@
 .logo {
   display: inline-block;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
+  font-family: var(--font-logo);
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
-  /* Degradado horizontal (§5.3): celeste→rosado→morado en fondo oscuro. */
+  /* Degradado horizontal (§5.3). */
   background-image: var(--logo-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
   /* Faster One se inclina: un poco de aire evita que se corte la última letra. */
   padding-right: 0.08em;
-}
-
-.onLight {
-  background-image: var(--logo-gradient-on-light);
 }
 
 .nav {
@@ -27,22 +22,5 @@
 }
 
 .display {
-  font-size: var(--fs-display);
-}
-
-/* Caja oscura de la navbar */
-.box {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: clamp(56px, 5vw, 72px);
-  padding: 0 clamp(var(--space-3), 1.4vw, var(--space-5));
-  border-radius: var(--radius-md);
-  background: var(--logo-box-bg);
-  text-decoration: none;
-}
-
-.boxLg {
-  height: 88px;
-  padding: 0 var(--space-6);
+  font-size: var(--fs-logo-display);
 }

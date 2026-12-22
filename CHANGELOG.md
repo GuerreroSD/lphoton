@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.11.0] – 2026-12-22 · La biblioteca es un espacio
+
+Rediseño completo sobre una escena 3D propia (WebGL2, sin librerías nuevas). La idea es usar la luz como material: la biblioteca es un solo espacio continuo donde la profundidad es el tiempo, y las pantallas ya no se reemplazan, se viaja entre ellas. Aún no se publica: la descarga sigue siendo la 0.10.0.
+
+### Biblioteca
+- **Río:** las portadas forman una corriente que se aleja hacia el pasado, ordenadas por la última vez que jugaste, con el año flotando sobre cada tramo. El juego enfocado muestra su distancia en días luz, y su arte ilumina el fondo, el agua y los filos.
+- **Muro:** toda la biblioteca de frente, ordenada por nombre, horas o fecha. Pasar de una vista a otra mueve las portadas, no cambia de pantalla.
+- **Línea de tiempo** al pie: una barra por juego, con su color y sus horas. Se puede recorrer arrastrando.
+- **Sorpréndeme** (o la barra espaciadora) viaja hasta un juego al azar entre los que muestran los filtros.
+- La lista lateral con miniaturas desaparece: la reemplazan la búsqueda, el Muro y la línea de tiempo.
+
+### Búsqueda
+- Basta con empezar a escribir. Entiende siglas (`gta`, `re4`), errores de tipeo (`skirym`), filtros en una frase (`instalados sin estrenar`, `menos de 5 horas`, `olvidados`, `epic 2023`) y órdenes (`jugar stray`, `tema claro`, `sincronizar`).
+- Enter abre la ficha y Ctrl+Enter lanza el juego. Todo ocurre en el equipo, sin red.
+
+### Ficha, inicio y perfil
+- **Ficha:** el arte a pantalla completa y el logo oficial del juego como título (si no hay, su nombre). Con las flechas se pasa al juego vecino.
+- **Pantalla de inicio:** el juego acelera hasta la velocidad de la luz. Cada paso real (cliente, licencia, juego detectado, modo ligero) aumenta la velocidad.
+- **Perfil:** tus horas como un espectro, una línea de luz por juego.
+- **Login:** cada tienda vinculada emite un haz de su color; al juntarse forman la luz blanca de tu biblioteca.
+
+### Ventana, teclado y mando
+- La ventana ya no tiene marco: la escena llega a los bordes, con botones propios. Se arrastra desde arriba y el doble clic maximiza. Cerrar sigue dejando LPhoton en la bandeja.
+- **Mando:** cruceta o palanca para moverse, A para abrir la ficha y jugar, B para volver, Y para Sorpréndeme, LB y RB para saltar de año. Los controles están en **Configuraciones → Controles**.
+
+### Imágenes
+- Portada en alta (600×900) para el juego enfocado y logos transparentes, desde la caché de Steam o su CDN. Se guardan en la caché propia, como las demás.
+
+### Consumo
+- Mientras juegas, LPhoton ocupa **24 MB** (medido con Dead by Daylight; antes eran 35–45 MB): la ventana se sigue destruyendo al partir el juego.
+- Con la ventana abierta usa más memoria que la 0.10.0: es lo que cuesta la escena. La medición final está pendiente.
+- La escena baja a 30 cuadros por segundo cuando nada se mueve y se detiene por completo a los 20 segundos sin uso o si la ventana pasa a segundo plano. En pantallas de 120 Hz o más dibuja la mitad de los cuadros o menos, y si el equipo no da abasto baja su resolución sola.
+- Las portadas viven en una sola textura. Un arreglo de texturas por capas le costaba 100 MB más de RAM al driver.
+- Solo se escuchan mandos si Windows informa que hay uno conectado (`gamepad_connected`): dejar al WebView buscándolos gastaba un 11 % de un núcleo.
+
+### Accesibilidad y equipos modestos
+- **Configuraciones → Apariencia → Escena 3D** la apaga: queda una grilla liviana con las mismas funciones. También se usa sola si el equipo no puede dibujar la escena.
+- Con "reducir movimiento" de Windows no hay viajes, túnel ni destello, el agua se detiene y la escena deja de dibujar apenas termina cada cambio.
+- El texto cumple 4.5:1 sobre el arte de los juegos. Un arte casi blanco se atenúa solo, para no encandilar en el tema oscuro.
+- Todo se maneja con teclado, y la escena es solo decorativa para los lectores de pantalla: la lista de juegos está en el DOM.
+
+### Modo demo
+- Portadas y banners de muestra nuevos: 14 escenas originales dibujadas con código (`scripts/generate-placeholders.mjs`).
+
 ## [0.10.0] – 2026-11-12 · Código abierto, login con Steam y actualizaciones
 
 Publicada como `.exe` **portable**: Windows Defender marca como sospechoso el instalador sin firma, así que no se publicó. El portable se compiló sin el actualizador automático; el código del actualizador está en el repositorio para una versión futura con instalador.

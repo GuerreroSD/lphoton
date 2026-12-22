@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { CheckGlyph, DownloadGlyph, PlatformIcon, PlayGlyph, SearchGlyph } from "../assets/icons/icons";
+import { CheckGlyph, DownloadGlyph, PlatformIcon, PlayGlyph } from "../assets/icons/icons";
 import { PLATFORM_NAMES, type Platform } from "../types";
 import styles from "./Button.module.css";
 
@@ -10,6 +10,9 @@ export type PreviewState = "hover";
 type BaseProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   previewState?: PreviewState;
 };
+
+/** La acción principal de una pantalla puede ir en grande. */
+type MainProps = BaseProps & { big?: boolean };
 
 const cx = (...classes: Array<string | false | undefined>) => classes.filter(Boolean).join(" ");
 
@@ -52,9 +55,9 @@ export function NavButton({ to, selected, previewState, className, children, ...
 }
 
 // ── PlayButton (JUGAR) ───────────────────────────────────────────────
-export function PlayButton({ previewState, className, children = "Jugar", ...rest }: BaseProps) {
+export function PlayButton({ previewState, big, className, children = "Jugar", ...rest }: MainProps) {
   return (
-    <button type="button" className={cx(styles.base, styles.play, previewClass(previewState), className)} {...rest}>
+    <button type="button" className={cx(styles.base, styles.play, big && styles.big, previewClass(previewState), className)} {...rest}>
       <PlayGlyph className={styles.icon} />
       <span>{children}</span>
     </button>
@@ -62,9 +65,9 @@ export function PlayButton({ previewState, className, children = "Jugar", ...res
 }
 
 /** INSTALAR: mismo estilo que JUGAR, para juegos que no están instalados. */
-export function InstallButton({ previewState, className, children = "Instalar", ...rest }: BaseProps) {
+export function InstallButton({ previewState, big, className, children = "Instalar", ...rest }: MainProps) {
   return (
-    <button type="button" className={cx(styles.base, styles.play, previewClass(previewState), className)} {...rest}>
+    <button type="button" className={cx(styles.base, styles.play, big && styles.big, previewClass(previewState), className)} {...rest}>
       <DownloadGlyph className={styles.icon} />
       <span>{children}</span>
     </button>
@@ -72,9 +75,9 @@ export function InstallButton({ previewState, className, children = "Instalar", 
 }
 
 /** Botón principal sin ícono (p. ej. "Iniciar sesión"), con el mismo estilo de JUGAR. */
-export function PrimaryButton({ previewState, className, children, type = "button", ...rest }: BaseProps) {
+export function PrimaryButton({ previewState, big, className, children, type = "button", ...rest }: MainProps) {
   return (
-    <button type={type} className={cx(styles.base, styles.play, previewClass(previewState), className)} {...rest}>
+    <button type={type} className={cx(styles.base, styles.play, big && styles.big, previewClass(previewState), className)} {...rest}>
       {children}
     </button>
   );
@@ -92,25 +95,8 @@ export function SkipButton({ previewState, className, children = "Omitir", ...re
 // ── LightModeButton (Activar modo ligero) ────────────────────────────
 export function LightModeButton({ previewState, className, children = "Activar modo ligero", ...rest }: BaseProps) {
   return (
-    <button type="button" className={cx(styles.base, styles.light, previewClass(previewState), className)} {...rest}>
+    <button type="button" className={cx(styles.base, styles.play, previewClass(previewState), className)} {...rest}>
       {children}
-    </button>
-  );
-}
-
-// ── SearchIcon (lupa) ────────────────────────────────────────────────
-type SearchIconProps = BaseProps & { active?: boolean };
-
-export function SearchIcon({ previewState, active, className, ...rest }: SearchIconProps) {
-  return (
-    <button
-      type="button"
-      aria-label="Buscar en la biblioteca"
-      aria-pressed={active}
-      className={cx(styles.base, styles.search, active && styles.selected, previewClass(previewState), className)}
-      {...rest}
-    >
-      <SearchGlyph />
     </button>
   );
 }

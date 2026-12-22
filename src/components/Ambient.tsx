@@ -68,7 +68,6 @@ export function Ambient() {
 
   return (
     <div className={styles.ambient} aria-hidden="true">
-      <div className={styles.glow} />
       {state.urls.map((src, i) =>
         src ? (
           <img key={i} className={styles.layer} data-on={state.front === i || undefined} src={src} alt="" decoding="async" />

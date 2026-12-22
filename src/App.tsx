@@ -1,8 +1,10 @@
-import { useLayoutEffect } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { Ambient } from "./components/Ambient";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
+import { Scene } from "./components/Scene";
 import { UpdateNotice } from "./components/UpdateNotice";
+import { WindowFrame } from "./components/WindowFrame";
+import { useGamepad } from "./lib/gamepad";
+import { useTheme } from "./lib/theme";
 import { useAppStore } from "./store/appStore";
 import { DevComponents } from "./screens/DevComponents";
 import { Forums } from "./screens/Forums";
@@ -22,18 +24,11 @@ function RequireLinked() {
 }
 
 function MainLayout() {
-  const { pathname } = useLocation();
   return (
     <div className={styles.shell}>
-      <Ambient />
-      <div className={styles.top}>
-        <NavBar />
-      </div>
+      <NavBar />
       <main className={styles.main}>
-        {/* key: la animación de entrada se repite al cambiar de pantalla. */}
-        <div key={pathname} className={styles.screen}>
-          <Outlet />
-        </div>
+        <Outlet />
       </main>
       <UpdateNotice />
     </div>
@@ -41,16 +36,12 @@ function MainLayout() {
 }
 
 export function App() {
-  const theme = useAppStore((s) => s.theme);
-  // Antes de pintar, para que no parpadee el tema oscuro.
-  useLayoutEffect(() => {
-    // La pantalla de carga fija su propio tema (siempre oscuro).
-    if (window.location.pathname.startsWith("/cargando/")) return;
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
+  useTheme();
+  useGamepad();
   return (
     <BrowserRouter>
+      <Scene />
+      <WindowFrame />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/dev/componentes" element={<DevComponents />} />

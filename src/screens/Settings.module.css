@@ -1,130 +1,123 @@
 .help {
-  max-width: 72ch;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--fs-body-sm);
-  line-height: var(--lh-body);
+  max-width: 62ch;
+  color: var(--text-2);
+  text-wrap: pretty;
 }
 
 .minor {
-  margin: var(--space-3) 0 0;
-  color: var(--color-accent);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
+  margin-top: var(--space-3);
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
-/* ── Procesos del modo ligero ──────────────────────────────────────── */
+/* ── Procesos del modo ligero ─────────────────────────────────────── */
 .targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: grid;
+  max-width: 520px;
 }
 
 .target {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-1);
-  height: 30px;
-  padding: 0 var(--space-1) 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  color: var(--color-accent);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
+  justify-content: space-between;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
 }
 
 .remove {
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-accent);
-  font-size: var(--fs-body-sm);
+  width: 40px;
+  height: 40px;
+  color: var(--text-2);
+  font-size: 20px;
   line-height: 1;
 }
 
 .remove:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--danger);
 }
 
 .remove:disabled {
-  opacity: var(--state-disabled-opacity);
-  cursor: default;
+  opacity: 0.35;
 }
 
 .addRow {
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
 }
 
 .input {
   width: 240px;
-  height: 36px;
-  padding: 0 var(--space-3);
+  height: 44px;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  color: var(--color-accent);
-  font-size: var(--fs-body-sm);
+  border-bottom: 1.5px solid var(--line-strong);
+  background: none;
   user-select: text;
 }
 
-.input:focus-visible {
+.input:focus {
+  border-color: var(--focus);
   outline: none;
-  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 .input::placeholder {
-  color: var(--state-disabled-text);
+  color: var(--text-3);
 }
 
-/* ── Rutas de instalación ──────────────────────────────────────────── */
+/* ── Rutas ────────────────────────────────────────────────────────── */
 .paths {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: grid;
 }
 
 .path {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  gap: var(--space-4);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .pathText {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   flex: 1;
   min-width: 0;
 }
 
 .pathName {
   overflow: hidden;
-  color: var(--color-accent);
-  font-size: var(--fs-body-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  user-select: text;
 }
 
 .pathMeta {
-  color: var(--text-muted);
-  font-weight: var(--weight-label);
-  font-size: var(--fs-label);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+
+/* ── Controles ────────────────────────────────────────────────────── */
+.controls {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.controls :is(th, td) {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.controls th[scope="col"] {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+.controls th[scope="row"] {
+  font-weight: 600;
+}
+
+.controls td {
+  color: var(--text-2);
 }

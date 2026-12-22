@@ -1,13 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Axis } from "../components/Axis";
 import { TextButton } from "../components/Button";
-import { PlatformBadge, PlatformBadges } from "../components/PlatformBadge";
-import { totalPlaytimeMinutes } from "../lib/library";
-import { useAppStore } from "../store/appStore";
-import { useLibrary } from "../store/useLibrary";
+import { Field } from "../components/Field";
+import { PlatformBadge } from "../components/PlatformBadge";
+import { stage } from "../engine/stage";
+import { lastPlayedAt, totalPlaytimeMinutes } from "../lib/library";
+import { useFlat, useStageView } from "../lib/scene";
+import { groupByEra } from "../lib/time";
+import { NO_FILTERS, useAppStore } from "../store/appStore";
+import { matchesFilters, useLibrary } from "../store/useLibrary";
 import { PLATFORM_NAMES, type Platform } from "../types";
-import { SectionPage } from "./Page";
-import page from "./Page.module.css";
 import styles from "./Profile.module.css";
 
 function formatHours(minutes: number): string {
@@ -15,12 +18,39 @@ function formatHours(minutes: number): string {
   return `${Math.round(minutes / 60).toLocaleString("es-CL")} h`;
 }
 
-/** Perfil (§6.7): nombre, plataformas, total de juegos y horas sumadas de todas las tiendas. */
+/**
+ * Perfil (§6.7): tu biblioteca como espectro de emisión. Cada juego es una línea
+ * del color de su portada y tan alta como sus horas; al acercarte vuelve a ser portada.
+ */
 export function Profile() {
+  const flat = useFlat();
+  const navigate = useNavigate();
   const linked = useAppStore((s) => s.linkedPlatforms);
-  const { entries } = useLibrary();
+  const { entries, recent } = useLibrary();
+  const ids = useMemo(() => recent.map((e) => e.game.id), [recent]);
+  const groups = useMemo(() => groupByEra(recent.map((e) => lastPlayedAt(e.game))), [recent]);
+  useStageView("spectrum");
+  useLayoutEffect(() => stage.setOrder(ids, []), [ids]);
+
+  // Las líneas crecen todo lo que deja el panel de la derecha.
+  const sideRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const side = sideRef.current;
+    if (!side) return;
+    const measure = () => {
+      const { left, bottom } = side.getBoundingClientRect();
+      stage.setCeiling({ x: (left / window.innerWidth) * 2 - 1.04, y: 1 - ((bottom + 22) / window.innerHeight) * 2 });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(side);
+    observer.observe(document.documentElement);
+    return () => observer.disconnect();
+  }, []);
+
   const minutes = entries.reduce((sum, e) => sum + totalPlaytimeMinutes(e.game), 0);
+  const days = Math.round(minutes / 60 / 24);
   const installed = entries.filter((e) => e.game.sources.some((s) => s.installed)).length;
+  const unplayed = entries.filter((e) => matchesFilters(e, { ...NO_FILTERS, unplayedOnly: true })).length;
 
   const byPlatform = linked.map((platform) => {
     const sources = entries.flatMap((e) => e.game.sources.filter((s) => s.platform === platform));
@@ -39,89 +69,95 @@ export function Profile() {
     .slice(0, 5);
 
   return (
-    <SectionPage title="Perfil">
-      <UsernameField />
+    <div className={styles.profile}>
+      <h1 className="visually-hidden">Perfil</h1>
+      {!flat && <Field entries={recent} view="spectrum" activeId={null} onSelect={() => undefined} onOpen={(id) => navigate(`/juego/${id}`)} />}
 
-      <dl className={page.stats}>
-        <div className={page.stat}>
-          <dt>Plataformas</dt>
-          <dd>
-            <PlatformBadges platforms={linked} />
-          </dd>
-        </div>
-        <div className={page.stat}>
-          <dt>Juegos</dt>
-          <dd>{entries.length}</dd>
-        </div>
-        <div className={page.stat}>
-          <dt>Instalados</dt>
-          <dd>{installed}</dd>
-        </div>
-        <div className={page.stat}>
-          <dt>Horas jugadas</dt>
-          <dd>{formatHours(minutes)}</dd>
-        </div>
-      </dl>
+      <div className={styles.panels}>
+        <section className={styles.summary} aria-label="Resumen">
+          <UsernameField />
+          <p className={styles.hours}>{formatHours(minutes)}</p>
+          <p className={styles.days}>
+            {days >= 2 ? `${days.toLocaleString("es-CL")} días enteros jugando` : "de juego"}
+          </p>
+          <p className={styles.totals}>
+            {entries.length} {entries.length === 1 ? "juego" : "juegos"} · {installed}{" "}
+            {installed === 1 ? "instalado" : "instalados"} · {unplayed} sin estrenar
+          </p>
+        </section>
 
-      <section className={page.section} aria-labelledby="profile-platforms">
-        <h2 id="profile-platforms" className={page.subtitle}>
-          Por plataforma
-        </h2>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Plataforma</th>
-              <th scope="col">Juegos</th>
-              <th scope="col">Instalados</th>
-              <th scope="col">Horas</th>
-            </tr>
-          </thead>
-          <tbody>
-            {byPlatform.map((row) => (
-              <tr key={row.platform}>
-                <th scope="row">
-                  <span className={styles.platformCell}>
-                    <PlatformBadge platform={row.platform} />
-                    {PLATFORM_NAMES[row.platform as Platform]}
-                  </span>
-                </th>
-                <td>{row.games}</td>
-                <td>{row.installed}</td>
-                <td>{formatHours(row.minutes)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className={styles.note}>
-          Un juego que tienes en dos tiendas cuenta una vez en el total y una vez en cada tienda.
-        </p>
-      </section>
+        <div ref={sideRef} className={styles.side}>
+          <section aria-labelledby="profile-top">
+            <h2 id="profile-top" className={styles.heading}>
+              Más jugados
+            </h2>
+            {topPlayed.length === 0 ? (
+              <p className={styles.note}>Aún no hay horas de juego registradas.</p>
+            ) : (
+              <ol>
+                {topPlayed.map(({ game, minutes: m }) => (
+                  <li key={game.id}>
+                    <Link
+                      to={`/juego/${game.id}`}
+                      className={styles.topItem}
+                      onPointerEnter={() => stage.setHover(game.id)}
+                      onPointerLeave={() => stage.setHover(null)}
+                      onFocus={() => stage.setHover(game.id)}
+                      onBlur={() => stage.setHover(null)}
+                    >
+                      <span className={styles.topTitle}>{game.title}</span>
+                      <span className={styles.topHours}>{formatHours(m)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
-      <section className={page.section} aria-labelledby="profile-top">
-        <h2 id="profile-top" className={page.subtitle}>
-          Más jugados
-        </h2>
-        {topPlayed.length === 0 ? (
-          <p className={styles.note}>Aún no hay horas de juego registradas.</p>
-        ) : (
-          <ol className={styles.top}>
-            {topPlayed.map(({ game, minutes: m }, i) => (
-              <li key={game.id}>
-                <Link to={`/juego/${game.id}`} className={styles.topItem}>
-                  <span className={styles.rank}>{i + 1}</span>
-                  <span className={styles.topTitle}>{game.title}</span>
-                  <span className={styles.topHours}>{formatHours(m)}</span>
-                  {/* Barra proporcional a las horas del más jugado. */}
-                  <span className={styles.topBar} aria-hidden="true">
-                    <span style={{ transform: `scaleX(${m / topPlayed[0].minutes})` }} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </SectionPage>
+          <section aria-labelledby="profile-platforms">
+            <h2 id="profile-platforms" className={styles.heading}>
+              Por plataforma
+            </h2>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="visually-hidden">Plataforma</span>
+                  </th>
+                  <th scope="col">Juegos</th>
+                  <th scope="col">Instalados</th>
+                  <th scope="col">Horas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byPlatform.map((row) => (
+                  <tr key={row.platform}>
+                    <th scope="row">
+                      <span className={styles.platformCell}>
+                        <PlatformBadge platform={row.platform} />
+                        {PLATFORM_NAMES[row.platform as Platform]}
+                      </span>
+                    </th>
+                    <td>{row.games}</td>
+                    <td>{row.installed}</td>
+                    <td>{formatHours(row.minutes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {linked.length > 1 && (
+              <p className={styles.note}>Un juego que tienes en dos tiendas se cuenta en cada una.</p>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {!flat && (
+        <div className={styles.axis}>
+          <Axis groups={groups} count={ids.length} />
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -1,30 +1,16 @@
-/* El ambiente va detrás; la barra y el contenido flotan encima con aire alrededor. */
+/*
+ * Capas: escena (0), franja para arrastrar la ventana (1), interfaz (2),
+ * diálogos (40), botones de la ventana (60). La interfaz deja pasar los clics:
+ * cada pantalla activa solo lo que se puede tocar.
+ */
 .shell {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.top {
-  position: relative;
   z-index: 2;
-  flex: none;
-  padding: var(--shell-gap) var(--shell-gap) 0;
-}
-
-/* position: relative para que el diálogo desenfoque solo el contenido, no la navbar. */
-.main {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  min-height: 0;
-}
-
-/* La pantalla entra con un fundido corto al cambiar de sección. */
-.screen {
-  position: relative;
   height: 100%;
-  animation: screen-in var(--duration-base) var(--ease-out);
+  pointer-events: none;
+}
+
+.main {
+  position: absolute;
+  inset: 0;
 }

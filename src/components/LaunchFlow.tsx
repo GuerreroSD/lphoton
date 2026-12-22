@@ -14,7 +14,7 @@ interface Pending {
 /**
  * Lanzamiento de un juego (RF3), igual desde la portada o desde la ficha: según la
  * preferencia de modo ligero se lanza directo o se pregunta con el diálogo de la
- * maqueta 03. `dialog` debe montarse dentro de un contenedor con position: relative.
+ * maqueta 03, que cubre toda la ventana.
  */
 export function useLaunchFlow() {
   const navigate = useNavigate();

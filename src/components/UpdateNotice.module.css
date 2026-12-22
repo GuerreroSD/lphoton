@@ -1,98 +1,62 @@
-/* Tarjeta de vidrio abajo a la derecha, por encima del contenido. */
 .notice {
-  position: fixed;
-  right: var(--shell-gap);
-  bottom: var(--shell-gap);
+  position: absolute;
+  right: var(--edge);
+  bottom: clamp(130px, 19vh, 170px);
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(340px, calc(100vw - 2 * var(--shell-gap)));
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-radius: var(--radius-xl);
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: var(--glass-filter);
-  backdrop-filter: var(--glass-filter);
-  box-shadow:
-    var(--glass-edge),
-    0 0 0 1px rgb(var(--palette-accent-rgb) / 0.35);
-  animation: notice-in var(--duration-smooth) var(--ease-soft);
+  width: 360px;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--sheet);
+  backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-sheet);
+  pointer-events: auto;
+  animation: focus-in var(--t-slow) var(--ease);
 }
 
 .title {
-  margin: 0;
-  color: var(--text-primary);
   font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-body);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 
 .text,
 .error {
-  margin: 0;
-  font-size: var(--fs-label);
-  line-height: var(--lh-body);
-}
-
-.text {
-  color: var(--text-muted);
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  text-wrap: pretty;
 }
 
 .error {
-  color: var(--color-alert);
+  color: var(--danger);
 }
 
 .actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.later,
-.install {
-  height: 34px;
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  font-family: var(--font-title);
-  font-weight: var(--weight-title);
-  font-size: var(--fs-label);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  transition:
-    box-shadow var(--duration-base) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  gap: var(--space-5);
+  margin-top: var(--space-4);
 }
 
 .later {
-  background: transparent;
-  color: var(--text-muted);
+  min-height: 40px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
 .later:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .install {
-  background: var(--palette-accent);
-  color: var(--text-on-primary);
-}
-
-.install:hover {
-  box-shadow: var(--shadow-play-hover);
-  transform: translate(-1px, -1px);
-}
-
-.install:active,
-.later:active {
-  transform: scale(0.97);
-}
-
-@keyframes notice-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--action-bg);
+  color: var(--action-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
 }

@@ -9,7 +9,7 @@ import { coverSrc, inTauri, invoke } from "./tauri";
 const mock = mockGames as Game[];
 
 /** Juego tal como lo envía Rust: sin URLs de imágenes (se calculan aquí). */
-type RawGame = Omit<Game, "coverUrl" | "heroUrl">;
+type RawGame = Omit<Game, "coverUrl" | "coverHdUrl" | "heroUrl" | "logoUrl">;
 
 /** Prioridad para portadas y detalles: Steam y GOG tienen API pública; Epic no. */
 const ART_PRIORITY: Platform[] = ["steam", "gog", "epic"];
@@ -27,10 +27,13 @@ function withImages(game: RawGame): Game {
   const src = artSource(game);
   // Epic no tiene imágenes públicas: se usa directamente el placeholder.
   const hasArt = src && src.platform !== "epic";
+  const url = (kind: Parameters<typeof coverSrc>[2]) => (hasArt ? coverSrc(src.platform, src.externalId, kind) : "");
   return {
     ...game,
-    coverUrl: hasArt ? coverSrc(src.platform, src.externalId, "cover") : "",
-    heroUrl: hasArt ? coverSrc(src.platform, src.externalId, "hero") : "",
+    coverUrl: url("cover"),
+    coverHdUrl: url("cover-hd"),
+    heroUrl: url("hero"),
+    logoUrl: url("logo"),
   };
 }
 
@@ -109,5 +112,5 @@ export function playtimeMinutesOn(game: Game, platforms: Platform[]): number {
 export function formatPlaytime(minutes: number): string {
   if (minutes <= 0) return "sin registrar";
   if (minutes < 60) return `${minutes} min`;
-  return `${Math.round(minutes / 60).toLocaleString("es")} h`;
+  return `${Math.round(minutes / 60).toLocaleString("es-CL")} h`;
 }

@@ -61,13 +61,13 @@ export function PlatformHint() {
 
   return (
     <div className={styles.hint} role="status">
-      <p className={styles.text}>
+      <p>
         Encontramos {count} {count === 1 ? "juego" : "juegos"} de {name} en este equipo.
       </p>
       {error && <p className={styles.error}>{error}</p>}
       <div className={styles.actions}>
         <button type="button" className={styles.link} onClick={onLink} disabled={busy}>
-          {busy ? "Vinculando…" : `Vincular ${name} →`}
+          {busy ? "Vinculando…" : `Vincular ${name}`}
         </button>
         <button type="button" className={styles.dismiss} onClick={() => dismissPlatformHint(platform)} disabled={busy}>
           Ahora no

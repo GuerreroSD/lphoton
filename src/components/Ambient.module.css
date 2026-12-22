@@ -1,19 +1,11 @@
-/* Detrás de toda la app. contain: nada de aquí afecta al layout ni al pintado del resto. */
 .ambient {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--surface-app);
+  background: var(--bg);
   pointer-events: none;
   contain: strict;
-}
-
-/* Luces de la marca: lo único que se ve si el juego activo no tiene arte. */
-.glow {
-  position: absolute;
-  inset: 0;
-  background: var(--ambient-glow);
 }
 
 /* Más grande que la ventana, para que el desenfoque no deje bordes claros. */
@@ -25,19 +17,19 @@
   height: 128%;
   max-width: none;
   object-fit: cover;
-  filter: blur(var(--ambient-blur)) saturate(1.7);
+  filter: blur(70px) saturate(1.5);
   opacity: 0;
-  transition: opacity var(--duration-ambient) ease;
+  transition: opacity var(--t-slow) linear;
   will-change: opacity;
 }
 
 .layer[data-on] {
-  opacity: var(--ambient-opacity);
+  opacity: 0.4;
 }
 
 /* Oscurece hacia abajo y hacia los bordes: el texto se lee sobre cualquier arte. */
 .veil {
   position: absolute;
   inset: 0;
-  background: var(--ambient-veil);
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.55), rgb(var(--bg-rgb) / 0.82));
 }

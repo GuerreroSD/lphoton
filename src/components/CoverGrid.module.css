@@ -1,0 +1,19 @@
+.library {
+  position: absolute;
+  inset: var(--bar-height) 0 0;
+  padding: var(--space-5) var(--edge) var(--space-7);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.header {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(140px, 11vw, 200px), 1fr));
+  gap: clamp(18px, 1.8vw, 30px);
+}

@@ -1,53 +1,30 @@
-/* Página de referencia de componentes, sobre el fondo de la app. */
+/* Página de referencia de componentes (solo desarrollo). */
 .page {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
   height: 100%;
-  padding: var(--space-5) var(--space-4) var(--space-7);
-  overflow: auto;
-  background: var(--ambient-glow), var(--surface-app);
-}
-
-.navbars {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.matrix {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 0 var(--space-1);
+  padding: var(--space-8) var(--edge);
+  overflow-y: auto;
+  background: var(--bg);
 }
 
 .row {
   display: flex;
-  align-items: center;
-  gap: var(--space-6);
   flex-wrap: wrap;
-}
-
-.extras {
-  display: flex;
   align-items: center;
-  gap: var(--space-7);
-  margin-top: var(--space-5);
-  padding: 0 var(--space-5);
-}
-
-.badges {
-  display: flex;
-  gap: var(--space-6);
-}
-
-.searchStates {
-  display: flex;
   gap: var(--space-5);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
 }
 
-.lightLogo {
-  margin: var(--space-7) 0 0 calc(var(--space-8) * 2.6);
+.name {
+  width: 100%;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.wide {
+  width: 320px;
 }

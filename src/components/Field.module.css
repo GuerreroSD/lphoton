@@ -1,0 +1,42 @@
+.field {
+  position: absolute;
+  inset: var(--bar-height) 0 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* El juego enfocado ya se distingue en la escena: su portada está al frente. */
+.field:focus-visible {
+  outline: none;
+}
+
+.field[data-hovering] {
+  cursor: pointer;
+}
+
+.tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  max-width: 280px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--sheet);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  opacity: 0;
+}
+
+.tagTitle {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tagMeta {
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+}

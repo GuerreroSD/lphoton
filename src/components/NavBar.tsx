@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { SearchGlyph } from "../assets/icons/icons";
 import { useAppStore } from "../store/appStore";
-import { NavButton, SearchIcon } from "./Button";
+import { NavButton } from "./Button";
 import { Logo } from "./Logo";
 import styles from "./NavBar.module.css";
 
@@ -12,42 +13,27 @@ export const NAV_ITEMS = [
   { id: "perfil", label: "Perfil", to: "/perfil" },
 ] as const;
 
-export type NavId = (typeof NAV_ITEMS)[number]["id"];
-
-interface NavBarProps {
-  /**
-   * Solo para /dev/componentes: muestra la barra sin navegación real
-   * y con la pestaña indicada en estado "seleccionado" (o ninguna).
-   */
-  demoSelected?: NavId | null;
-}
-
-/** Barra superior común (§6.0): Logo · BIBLIOTECA · FOROS · CONFIGURACIONES · PERFIL · Lupa. */
-export function NavBar({ demoSelected }: NavBarProps) {
+/** Barra superior común (§6.0): logo, secciones y búsqueda. */
+export function NavBar() {
   const navigate = useNavigate();
   const searchOpen = useAppStore((s) => s.searchOpen);
   const openSearch = useAppStore((s) => s.openSearch);
   const closeSearch = useAppStore((s) => s.closeSearch);
-  const isDemo = demoSelected !== undefined;
 
   const onSearch = () => {
-    if (isDemo) return;
-    if (searchOpen) {
-      closeSearch();
-    } else {
-      openSearch();
-      navigate("/biblioteca");
-    }
+    if (searchOpen) return closeSearch();
+    openSearch();
+    navigate("/biblioteca");
   };
 
   // Ctrl+K o Ctrl+F abren la búsqueda desde cualquier pantalla.
   useEffect(() => {
-    if (isDemo) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key !== "k" && key !== "f") return;
       e.preventDefault();
+      if (document.querySelector("[aria-modal]")) return;
       openSearch();
       navigate("/biblioteca");
       // Si ya estaba abierta, se devuelve el foco al campo.
@@ -55,31 +41,25 @@ export function NavBar({ demoSelected }: NavBarProps) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [isDemo, openSearch, navigate]);
+  }, [openSearch, navigate]);
 
   return (
-    <header className={styles.navbar}>
-      {isDemo ? (
+    <header className={styles.bar}>
+      <Link to="/biblioteca" className={styles.logo} aria-label="LPhoton, ir a la biblioteca">
         <Logo />
-      ) : (
-        <Link to="/biblioteca" className={styles.logoLink} aria-label="LPhoton, ir a la biblioteca">
-          <Logo />
-        </Link>
-      )}
+      </Link>
       <nav className={styles.items} aria-label="Secciones">
-        {NAV_ITEMS.map((item) =>
-          isDemo ? (
-            <NavButton key={item.id} selected={demoSelected === item.id}>
-              {item.label}
-            </NavButton>
-          ) : (
-            <NavButton key={item.id} to={item.to}>
-              {item.label}
-            </NavButton>
-          ),
-        )}
+        {NAV_ITEMS.map((item) => (
+          <NavButton key={item.id} to={item.to}>
+            {item.label}
+          </NavButton>
+        ))}
       </nav>
-      <SearchIcon onClick={onSearch} active={!isDemo && searchOpen} title={isDemo ? undefined : "Buscar (Ctrl+K)"} />
+      <button type="button" className={styles.search} aria-pressed={searchOpen} onClick={onSearch}>
+        <SearchGlyph className={styles.lens} />
+        Buscar
+        <kbd className={styles.keys}>Ctrl K</kbd>
+      </button>
     </header>
   );
 }

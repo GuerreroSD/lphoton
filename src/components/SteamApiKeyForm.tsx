@@ -79,7 +79,7 @@ export function SteamApiKeyForm() {
         <form className={styles.form} onSubmit={onSave} noValidate>
           <p className={styles.help}>
             Opcional: con tu API key también verás los juegos que no tienes instalados y tus horas exactas.{" "}
-            <TextButton onClick={() => void openExternal(STEAM_API_KEY_URL)}>Obtener API key →</TextButton>
+            <TextButton onClick={() => void openExternal(STEAM_API_KEY_URL)}>Obtener API key</TextButton>
           </p>
           <label className={styles.field}>
             <span className={styles.label}>API key de Steam</span>
