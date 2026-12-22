@@ -1,20 +1,27 @@
 //! Win32 para el modo ligero (RF3): prioridad de CPU y working set de procesos.
-//! También lee los mandos: cuáles hay, qué tienen apretado y su vibración.
+//! También lee los mandos (cuáles hay, qué tienen apretado y su vibración) y
+//! cuánto se ha escrito de un archivo, para seguir las descargas de Steam.
 //! Aislado aquí para no bloquear el desarrollo de la UI en otros sistemas.
 //! Solo se actúa sobre procesos del mismo usuario; si Windows niega el acceso
 //! se devuelve un error y el llamador sigue sin bloquear el juego.
 
+use std::fs::OpenOptions;
+use std::os::windows::fs::OpenOptionsExt;
+use std::os::windows::io::AsRawHandle;
+use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::System::Ioctl::{FILE_REGION_INFO, FSCTL_QUERY_FILE_REGIONS};
 use windows::Win32::System::ProcessStatus::EmptyWorkingSet;
 use windows::Win32::System::Threading::{
     GetPriorityClass, OpenProcess, SetPriorityClass, IDLE_PRIORITY_CLASS, PROCESS_ACCESS_RIGHTS, PROCESS_CREATION_FLAGS,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SET_QUOTA,
 };
+use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::UI::Input::XboxController::{
     XInputGetState, XInputSetState, XINPUT_GAMEPAD, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BUTTON_FLAGS,
     XINPUT_GAMEPAD_DPAD_DOWN, XINPUT_GAMEPAD_DPAD_LEFT, XINPUT_GAMEPAD_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_UP,
@@ -219,9 +226,65 @@ fn pressed_buttons(pad: &XINPUT_GAMEPAD, before: u32) -> u32 {
     }
 }
 
+/// Permiso mínimo para preguntar por un archivo: no lo lee ni estorba a quien lo escribe.
+const FILE_READ_ATTRIBUTES: u32 = 0x80;
+
+/// Respuesta de `FSCTL_QUERY_FILE_REGIONS` (`FILE_REGION_OUTPUT` con lugar para varios tramos).
+#[repr(C)]
+#[derive(Default)]
+struct FileRegions {
+    flags: u32,
+    total: u32,
+    count: u32,
+    reserved: u32,
+    regions: [FILE_REGION_INFO; 32],
+}
+
+/// Bytes de un archivo que ya tienen datos. Quien descarga suele reservar el
+/// tamaño completo de entrada, así que el tamaño no dice cuánto lleva; NTFS y
+/// ReFS sí recuerdan hasta dónde se escribió. En otros discos (exFAT) da error.
+pub fn written_bytes(path: &Path) -> std::io::Result<u64> {
+    let file = OpenOptions::new().access_mode(FILE_READ_ATTRIBUTES).open(path)?;
+    let mut out = FileRegions::default();
+    let mut returned = 0;
+    // SAFETY: `out` es un búfer propio del tamaño indicado y `file` sigue abierto durante la llamada.
+    unsafe {
+        DeviceIoControl(
+            HANDLE(file.as_raw_handle()),
+            FSCTL_QUERY_FILE_REGIONS,
+            None,
+            0,
+            Some((&raw mut out).cast()),
+            size_of::<FileRegions>() as u32,
+            Some(&mut returned),
+            None,
+        )
+    }?;
+    // Usage 0 marca un tramo reservado y sin datos.
+    Ok(out.regions.iter().take(out.count as usize).filter(|r| r.Usage != 0).map(|r| r.Length as u64).sum())
+}
+
 #[cfg(test)]
 mod tests {
+    use std::fs::{remove_file, File};
+    use std::io::{ErrorKind, Write};
+
     use super::*;
+
+    #[test]
+    fn measures_only_the_written_part_of_a_file() {
+        let path = std::env::temp_dir().join(format!("lphoton-escrito-{}", std::process::id()));
+        let mut file = File::create(&path).unwrap();
+        file.set_len(4 << 20).unwrap();
+        assert_eq!(written_bytes(&path).unwrap(), 0);
+        file.write_all(&vec![1; 1 << 20]).unwrap();
+        assert_eq!(written_bytes(&path).unwrap(), 1 << 20);
+        file.write_all(&vec![1; 3 << 20]).unwrap();
+        assert_eq!(written_bytes(&path).unwrap(), 4 << 20);
+        drop(file);
+        remove_file(&path).unwrap();
+        assert_eq!(written_bytes(&path).unwrap_err().kind(), ErrorKind::NotFound);
+    }
 
     /// Prueba sobre el propio proceso de test: leer, bajar y restaurar la prioridad.
     #[test]

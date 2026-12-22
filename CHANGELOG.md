@@ -17,6 +17,7 @@ Rediseño completo sobre una escena 3D propia (WebGL2, sin librerías nuevas). L
 
 ### Ficha, inicio y perfil
 - **Ficha:** el arte a pantalla completa y el logo oficial del juego como título (si no hay, su nombre). Con las flechas se pasa al juego vecino.
+- **Descargas de Steam:** el porcentaje avanza en vivo. Antes salía del manifiesto del juego, que Steam solo reescribe al empezar, al pausar y al terminar, y se quedaba en 0 % toda la descarga. Ahora se mide cada segundo lo que ya está escrito en el disco (`FSCTL_QUERY_FILE_REGIONS`). Con miles de archivos se usa una muestra, y en discos exFAT, que no guardan ese dato, la ficha no muestra porcentaje.
 - **Pantalla de inicio:** el juego acelera hasta la velocidad de la luz. Cada paso real (cliente, licencia, juego detectado, modo ligero) aumenta la velocidad.
 - **Perfil:** tus horas como un espectro, una línea de luz por juego.
 - **Login:** cada tienda vinculada emite un haz de su color; al juntarse forman la luz blanca de tu biblioteca.

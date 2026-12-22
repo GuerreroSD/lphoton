@@ -211,35 +211,112 @@ pub fn install_dir(root: &Path, appid: u32) -> Option<PathBuf> {
     })
 }
 
-/// Estado de descarga de un juego según su `appmanifest_<appid>.acf`.
+/// Estado de descarga de un juego.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallStatus {
     /// `none` (sin manifiesto), `queued`, `downloading` o `installed`.
     pub state: &'static str,
-    pub downloaded_bytes: u64,
+    /// Lo que ya está en el disco. `None` si el disco no permite medirlo.
+    pub written_bytes: Option<u64>,
     pub total_bytes: u64,
 }
 
 pub fn install_status(root: &Path, appid: u32) -> InstallStatus {
     library_folders(root)
         .into_iter()
-        .find_map(|folder| read_vdf(&folder.join("steamapps").join(format!("appmanifest_{appid}.acf"))))
-        .map(|doc| install_status_from(&doc))
+        .map(|folder| folder.join("steamapps"))
+        .find_map(|apps| read_vdf(&apps.join(format!("appmanifest_{appid}.acf"))).map(|doc| (apps, doc)))
+        .map(|(apps, doc)| {
+            let files = apps.join("downloading").join(appid.to_string());
+            install_status_from(&doc, || written_in(&files, MEASURED_FILES))
+        })
         .unwrap_or(InstallStatus { state: "none", ..Default::default() })
 }
 
-fn install_status_from(doc: &Vdf) -> InstallStatus {
+/// Steam solo reescribe el manifiesto al empezar, al pausar y al terminar: ahí
+/// sale cuánto hay que instalar, pero el avance lo da `written`, medido en el disco.
+fn install_status_from(doc: &Vdf, written: impl FnOnce() -> Option<u64>) -> InstallStatus {
     let Some(state) = doc.get("AppState") else { return InstallStatus { state: "none", ..Default::default() } };
     let num = |k: &str| state.str_at(k).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
     let flags = num("StateFlags");
     // Bit 4 = "FullyInstalled" y sin actualización pendiente en curso.
     if flags & 4 != 0 && num("BytesToDownload") == num("BytesDownloaded") {
-        return InstallStatus { state: "installed", downloaded_bytes: num("SizeOnDisk"), total_bytes: num("SizeOnDisk") };
+        return InstallStatus { state: "installed", ..Default::default() };
     }
-    let total = num("BytesToDownload");
-    let downloaded = num("BytesDownloaded").min(total);
-    InstallStatus { state: if total > 0 { "downloading" } else { "queued" }, downloaded_bytes: downloaded, total_bytes: total }
+    // Instalar es bajar y dejar escrito; el porcentaje de Steam también cuenta las dos cosas.
+    let total = num("BytesToStage");
+    if total == 0 {
+        return InstallStatus { state: "queued", ..Default::default() };
+    }
+    let written = written().map(|bytes| bytes.max(num("BytesStaged")).min(total));
+    InstallStatus { state: "downloading", written_bytes: written, total_bytes: total }
+}
+
+/// Archivos que se miden uno a uno en cada consulta. Hay juegos con más de diez mil,
+/// y abrirlos todos cada segundo gastaría más de lo que aporta.
+#[cfg(windows)]
+const MEASURED_FILES: usize = 500;
+
+/// Bytes ya escritos en la carpeta de una descarga, o `None` si el disco no los registra.
+/// Se miden los `largest` archivos más grandes y, del resto, una muestra pareja de otros tantos.
+#[cfg(windows)]
+fn written_in(dir: &Path, largest: usize) -> Option<u64> {
+    use crate::platform::windows::written_bytes;
+    let files = files_in(dir);
+    let mut sizes: Vec<u64> = files.iter().map(|(_, size)| *size).collect();
+    let limit = if sizes.len() > largest { *sizes.select_nth_unstable_by(largest, |a, b| b.cmp(a)).1 } else { 0 };
+    let step = files.len() / largest + 1;
+    let (mut measured, mut rest, mut sample, mut sample_written) = (0, 0, 0, 0);
+    for (i, (path, size)) in files.iter().enumerate() {
+        let large = *size > limit || limit == 0;
+        if !large {
+            rest += size;
+            if i % step != 0 {
+                continue;
+            }
+        }
+        let bytes = match written_bytes(path) {
+            Ok(bytes) => bytes,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => return None,
+        };
+        if large {
+            measured += bytes;
+        } else {
+            sample += size;
+            sample_written += bytes;
+        }
+    }
+    let share = if sample > 0 { sample_written as f64 / sample as f64 } else { 0.0 };
+    Some(measured + (rest as f64 * share) as u64)
+}
+
+/// Archivos de una carpeta y sus subcarpetas, con su tamaño. Que falte alguno
+/// es normal: al terminar una descarga, Steam los va moviendo a su lugar.
+#[cfg(windows)]
+fn files_in(dir: &Path) -> Vec<(PathBuf, u64)> {
+    let mut files = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        let Ok(entries) = fs::read_dir(dir) else { continue };
+        for entry in entries.flatten() {
+            match entry.metadata() {
+                Ok(meta) if meta.is_dir() => pending.push(entry.path()),
+                Ok(meta) => files.push((entry.path(), meta.len())),
+                Err(_) => {}
+            }
+        }
+    }
+    files
+}
+
+#[cfg(not(windows))]
+const MEASURED_FILES: usize = 0;
+
+#[cfg(not(windows))]
+fn written_in(_dir: &Path, _largest: usize) -> Option<u64> {
+    None
 }
 
 /// Abre el diálogo de instalación de Steam (`steam://install/<appid>`).
@@ -528,15 +605,72 @@ mod tests {
 
     #[test]
     fn install_status_from_manifest() {
-        let downloading = vdf::parse(r#""AppState" { "appid" "10" "StateFlags" "1026" "BytesToDownload" "1000" "BytesDownloaded" "250" }"#).unwrap();
-        assert_eq!(
-            install_status_from(&downloading),
-            InstallStatus { state: "downloading", downloaded_bytes: 250, total_bytes: 1000 }
-        );
-        let queued = vdf::parse(r#""AppState" { "appid" "10" "StateFlags" "1026" }"#).unwrap();
-        assert_eq!(install_status_from(&queued).state, "queued");
+        let downloading = vdf::parse(
+            r#""AppState" { "appid" "10" "StateFlags" "1026" "BytesToDownload" "1000" "BytesDownloaded" "200" "BytesToStage" "1500" "BytesStaged" "300" }"#,
+        )
+        .unwrap();
+        let status = |written| install_status_from(&downloading, || written);
+        let progress = |bytes| InstallStatus { state: "downloading", written_bytes: bytes, total_bytes: 1500 };
+        assert_eq!(status(Some(900)), progress(Some(900)));
+        // Lo que Steam anotó al pausar es el mínimo, y nunca se pasa del total.
+        assert_eq!(status(Some(0)), progress(Some(300)));
+        assert_eq!(status(Some(9000)), progress(Some(1500)));
+        assert_eq!(status(None), progress(None));
+        // En la cola ya se sabe cuánto hay que bajar, pero todavía no cuánto instalar.
+        let queued = vdf::parse(r#""AppState" { "appid" "10" "StateFlags" "1026" "BytesToDownload" "1000" "BytesToStage" "0" }"#).unwrap();
+        assert_eq!(install_status_from(&queued, || Some(0)).state, "queued");
         let done = vdf::parse(r#""AppState" { "appid" "10" "StateFlags" "4" "SizeOnDisk" "900" "BytesToDownload" "1000" "BytesDownloaded" "1000" }"#).unwrap();
-        assert_eq!(install_status_from(&done).state, "installed");
+        assert_eq!(install_status_from(&done, || None).state, "installed");
+    }
+
+    /// Una descarga como las de Steam: el archivo ya mide su tamaño final y el manifiesto no cambia.
+    #[cfg(windows)]
+    #[test]
+    fn install_progress_follows_the_files_on_disk() {
+        use std::io::Write;
+        let root = std::env::temp_dir().join(format!("lphoton-descarga-{}", std::process::id()));
+        let data = root.join("steamapps").join("downloading").join("10").join("data");
+        fs::create_dir_all(&data).unwrap();
+        fs::write(
+            root.join("steamapps").join("appmanifest_10.acf"),
+            r#""AppState" { "StateFlags" "1042" "BytesToDownload" "3000000" "BytesDownloaded" "0" "BytesToStage" "4194304" "BytesStaged" "0" }"#,
+        )
+        .unwrap();
+        let written = || install_status(&root, 10).written_bytes;
+        let mut file = fs::File::create(data.join("juego.pak")).unwrap();
+        file.set_len(4 << 20).unwrap();
+        assert_eq!(written(), Some(0));
+        file.write_all(&vec![1; 1 << 20]).unwrap();
+        assert_eq!(written(), Some(1 << 20));
+        file.write_all(&vec![1; 3 << 20]).unwrap();
+        assert_eq!(written(), Some(4 << 20));
+        drop(file);
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(install_status(&root, 10).state, "none");
+    }
+
+    /// Un juego de muchos archivos chicos: la muestra tiene que dar casi lo mismo que medirlos todos.
+    #[cfg(windows)]
+    #[test]
+    fn samples_downloads_with_many_files() {
+        let dir = std::env::temp_dir().join(format!("lphoton-muestra-{}", std::process::id()));
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        let reserve = |name: String, size: u64, written: usize| {
+            use std::io::Write;
+            let mut file = fs::File::create(dir.join(name)).unwrap();
+            file.set_len(size).unwrap();
+            file.write_all(&vec![1; written]).unwrap();
+        };
+        reserve("grande.pak".into(), 1 << 20, 700_000);
+        // Steam va en orden: los primeros 120 archivos ya están y los otros 180 siguen vacíos.
+        for i in 0..300 {
+            reserve(format!("sub/{i:03}.dat"), 10_000, if i < 120 { 10_000 } else { 0 });
+        }
+        let exact = 700_000 + 120 * 10_000;
+        assert_eq!(written_in(&dir, 1000), Some(exact));
+        let sampled = written_in(&dir, 30).unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(sampled.abs_diff(exact) < exact / 20, "{sampled} de {exact}");
     }
 
     #[test]

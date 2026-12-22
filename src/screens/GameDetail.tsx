@@ -7,7 +7,7 @@ import { useLaunchFlow } from "../components/LaunchFlow";
 import { PlatformBadges } from "../components/PlatformBadge";
 import { ProgressBar } from "../components/ProgressBar";
 import { stage } from "../engine/stage";
-import { formatBytes, getInstallStatus, installGame, type InstallStatus } from "../lib/install";
+import { followProgress, formatBytes, getInstallStatus, installGame, type InstallStatus } from "../lib/install";
 import { formatPlaytime, getGameDetails, lastPlayedAt, playtimeMinutesOn } from "../lib/library";
 import { getAppMetrics } from "../lib/metrics";
 import { useFlat, useStageView } from "../lib/scene";
@@ -54,12 +54,12 @@ function useGameDetails(game: Game | undefined) {
   return state?.id === gameId ? state : null;
 }
 
-const INSTALL_POLL_MS = 2000;
+const INSTALL_POLL_MS = 1000;
 const FOCUS_REFRESH_MS = 30_000;
 
 /**
- * Instalación desde la ficha. Steam: se sigue la descarga leyendo su appmanifest
- * y, al terminar, se vuelve a sincronizar la biblioteca (JUGAR aparece solo).
+ * Instalación desde la ficha. Steam: se sigue la descarga en el disco y, al
+ * terminar, se vuelve a sincronizar la biblioteca (JUGAR aparece solo).
  * Epic y GOG no exponen el progreso: se re-sincroniza al volver a LPhoton.
  */
 function useInstall(source: GameSource | undefined, needsInstall: boolean) {
@@ -71,20 +71,23 @@ function useInstall(source: GameSource | undefined, needsInstall: boolean) {
   const externalId = source?.externalId;
 
   // Steam: se consulta al abrir la ficha (puede haber una descarga en curso) y
-  // cada 2 s mientras haya una descarga pedida o en curso.
+  // cada segundo mientras haya una descarga pedida o en curso.
   useEffect(() => {
     if (!needsInstall || !isSteam || !externalId) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
+      const started = performance.now();
       const next = await getInstallStatus(externalId).catch(() => null);
       if (!alive) return;
-      setStatus(next);
+      setStatus((before) => followProgress(before, next));
       if (next?.state === "installed") {
         void refreshLibrary();
         return;
       }
-      if (requested || (next && next.state !== "none")) timer = setTimeout(tick, INSTALL_POLL_MS);
+      // Medir un juego de miles de archivos tarda más: entonces se consulta menos seguido.
+      const wait = Math.max(INSTALL_POLL_MS, (performance.now() - started) * 20);
+      if (requested || (next && next.state !== "none")) timer = setTimeout(tick, wait);
     };
     void tick();
     return () => {
@@ -134,12 +137,15 @@ function InstallInfo({
   const name = PLATFORM_NAMES[platform];
   if (error) return <p className={styles.installError} role="alert">{error}</p>;
   if (status?.state === "downloading") {
-    const value = status.totalBytes > 0 ? status.downloadedBytes / status.totalBytes : 0;
+    const { writtenBytes, totalBytes } = status;
+    // Sin una medida real es mejor no mostrar un número que un 0 % falso.
+    if (writtenBytes === null) return <p className={styles.installText}>Descargando en {name}. El avance se ve allí.</p>;
+    const value = writtenBytes / totalBytes;
     return (
       <div className={styles.install}>
         <p className={styles.installText}>
-          Descargando en {name}: {Math.floor(value * 100)} % · {formatBytes(status.downloadedBytes)} de{" "}
-          {formatBytes(status.totalBytes)}
+          Descargando en {name}: {Math.floor(value * 100)} % · {formatBytes(writtenBytes)} de {formatBytes(totalBytes)} en
+          disco
         </p>
         <ProgressBar value={value} label="Progreso de la descarga" />
       </div>
